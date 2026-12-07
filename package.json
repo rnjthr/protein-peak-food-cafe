@@ -1,0 +1,10 @@
+{
+  "name": "protein-peak-food-cafe",
+  "private": true,
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.57.0"
+  }
+}

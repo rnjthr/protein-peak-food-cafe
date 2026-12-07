@@ -3,14 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Protein Peak Food Cafe</title>
-<meta name="description" content="Meet Protein Peak Food Cafe — your go-to spot for delicious, protein-packed meals made fresh with natural ingredients. Customisable, flavourful and pocket-friendly healthy food that makes every bite count.">
-<meta name="theme-color" content="#f7f3e8">
+<title>POP – Power of Protein | Eat Smart · Feel Great</title>
+<meta name="description" content="POP – Power of Protein serves fresh, protein-packed meals with customisable options. Eat Smart · Feel Great.">
+<meta name="theme-color" content="#244C36">
+<link rel="canonical" href="https://powerofprotein.vercel.app/">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{--y:#F7F3E8;--y2:#78936B;--ink:#244C36;--cream:#F3E9D7;--paper:#fff;--red:#9DB7A1;--acc:#3F6B4B;--green:#2F7D3B;--r:22px;--shadow:5px 5px 0 var(--ink)}
+:root{--y:#F7F3E8;--y2:#78936B;--ink:#244C36;--cream:#F3E9D7;--paper:#fff;--red:#B85013;--acc:#3F6B4B;--green:#2F7D3B;--r:22px;--shadow:5px 5px 0 var(--ink)}
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth;scroll-padding-top:80px}
 body{position:relative;isolation:isolate;font-family:'DM Sans',system-ui,sans-serif;background:var(--cream);color:var(--ink);line-height:1.55;overflow-x:hidden}
@@ -20,7 +21,7 @@ a{color:inherit;text-decoration:none}
 section{position:relative;z-index:1;padding:84px 0}
 .eyebrow{display:inline-block;font-weight:700;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;background:var(--ink);color:var(--y);padding:6px 14px;border-radius:99px;margin-bottom:18px}
 h2{font-size:clamp(2.1rem,5vw,3.6rem);font-weight:800;margin-bottom:16px}
-h2 em{font-style:italic;color:var(--acc)}
+h2 em{font-style:italic;color:#3F6B4B}
 .sub{max-width:620px;font-size:1.08rem;opacity:.8;margin-bottom:36px}
 .btn{display:inline-flex;align-items:center;gap:8px;font-weight:700;padding:14px 26px;border:2.5px solid var(--ink);border-radius:99px;background:var(--paper);box-shadow:3px 3px 0 var(--ink);transition:.15s;cursor:pointer;font-size:1rem}
 .btn:hover{transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--ink)}
@@ -43,6 +44,7 @@ nav{position:sticky;top:0;z-index:50;background:var(--cream);border-bottom:3px s
 .hero .wrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:40px;align-items:center}
 .hero h1{font-size:clamp(3rem,8vw,6.2rem);font-weight:800;margin:6px 0 18px;line-height:.98}
 .hero h1 span{background:var(--ink);color:var(--y);font-size:.72em;line-height:1.02;padding:5px 16px 8px;margin-top:8px;display:inline-block;transform:rotate(-2deg)}
+.hero h1 .brand-name{display:block;width:max-content;max-width:100%;white-space:nowrap;background:none;color:inherit;font-size:clamp(1.5rem,8vw,5rem);line-height:1;padding:0;margin:0;transform:none}
 .hero p.lead{font-size:1.2rem;max-width:520px;margin-bottom:28px;font-weight:500}
 .cta{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:40px}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;max-width:560px;margin-bottom:60px}
@@ -76,9 +78,8 @@ nav{position:sticky;top:0;z-index:50;background:var(--cream);border-bottom:3px s
 .fb .confession-options button{width:100%;padding:11px 14px;border:2px solid var(--y2);border-radius:999px;background:var(--cream);color:var(--ink);font:700 .95rem 'DM Sans',system-ui,sans-serif;cursor:pointer;transition:transform .2s ease,background .2s ease}
 .fb .confession-options button:hover{background:var(--y);transform:translateY(-2px)}
 .fb .confession-options button:focus-visible{outline:3px solid var(--y);outline-offset:3px}
-.fb .peak-reply{padding:14px;margin:18px 0 0;background:var(--paper);color:var(--ink);border-radius:12px;line-height:1.55;font-weight:700;animation:peakReplyIn .3s ease}
-.fb .btn.insta{display:flex;width:max-content;max-width:100%;margin:32px auto 0}
-@keyframes peakReplyIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.fb .pop-reply{padding:14px;margin:18px 0 0;background:var(--paper);color:var(--ink);border-radius:12px;line-height:1.55;font-weight:700;animation:popReplyIn .3s ease}
+@keyframes popReplyIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 
 /* menu */
 .menu{background:var(--y);background-image:linear-gradient(rgba(36,76,54,.105) 1px,transparent 1px),linear-gradient(90deg,rgba(36,76,54,.105) 1px,transparent 1px);background-size:24px 24px;border-block:3px solid var(--ink)}
@@ -98,7 +99,7 @@ nav{position:sticky;top:0;z-index:50;background:var(--cream);border-bottom:3px s
 .steps{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px}
 .steps span{border:2px solid var(--ink);border-radius:99px;padding:6px 14px;font-weight:700;font-size:.85rem;opacity:.55}
 .steps span.on{opacity:1;background:var(--ink);color:var(--paper)}
-.styles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:34px}
+.styles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:34px}
 .sty{cursor:pointer;text-align:left;font-family:inherit;color:inherit;background:var(--cream);border:2.5px solid var(--ink);border-radius:var(--r);padding:22px;box-shadow:3px 3px 0 var(--ink);transition:.15s}
 .sty:hover{transform:translate(-2px,-2px)}
 .sty.on{background:var(--ink);color:var(--cream);box-shadow:6px 6px 0 var(--y2)}
@@ -107,13 +108,14 @@ nav{position:sticky;top:0;z-index:50;background:var(--cream);border-bottom:3px s
 .sty small{opacity:.8}
 .sty.secret-menu{display:grid;place-items:center;text-align:center}
 .menu h3{font-size:2rem;margin:0 0 18px}
-.dishes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:18px}
+.dishes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:18px;align-items:stretch}
 .coming-soon{grid-column:1/-1;text-align:center;padding:32px 18px;font-family:'Bricolage Grotesque';font-size:clamp(1.2rem,3vw,2rem);font-weight:700}
-.dish{display:flex;flex-direction:column;gap:8px}
+.dish{display:flex;flex-direction:column;gap:10px}
 .dish h4{font-size:1.2rem}
-.dish p{font-size:.9rem;opacity:.75}
-.mac{display:flex;gap:6px;flex-wrap:wrap;font-size:.74rem;font-weight:700}
-.mac span{background:var(--cream);border:1.5px solid var(--ink);border-radius:99px;padding:2px 9px}
+.dish .description{font-size:.9rem;opacity:.78;min-height:2.8em}
+.mac{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:.72rem;font-weight:700}
+.mac span{display:inline-flex;align-items:center;background:var(--cream);border:1.5px solid var(--ink);border-radius:99px;padding:4px 9px;line-height:1.2}
+.mac .unknown{font-size:.66rem;white-space:normal}
 .dish .row{margin-top:auto;display:flex;align-items:center;justify-content:space-between;padding-top:8px}
 .price{font-family:'Bricolage Grotesque';font-weight:800;font-size:1.35rem}
 .dish .btn{min-width:126px;justify-content:center;padding:8px 16px;font:700 .88rem 'DM Sans',system-ui,sans-serif}
@@ -133,12 +135,14 @@ nav{position:sticky;top:0;z-index:50;background:var(--cream);border-bottom:3px s
 .chip span{display:inline-block;border:2px solid var(--ink);border-radius:99px;padding:6px 14px;font-weight:700;font-size:.88rem;cursor:pointer;background:var(--paper)}
 .chip input:checked+span{background:var(--ink);color:var(--cream)}
 .nut{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:8px}
-.nut div{background:var(--cream);border:2px solid var(--ink);border-radius:14px;padding:10px;text-align:center;font-size:.78rem;font-weight:700}
-.nut b{display:block;font-family:'Bricolage Grotesque';font-size:1.45rem;line-height:1.1}
-.bar{display:flex;height:12px;border:2px solid var(--ink);border-radius:99px;overflow:hidden;margin:12px 0 6px}
-.bar i{display:block;height:100%}
-.leg{display:flex;gap:14px;font-size:.75rem;font-weight:700}
+.nut div{min-width:0;min-height:68px;display:flex;flex-direction:column;justify-content:center;align-items:center;background:var(--cream);border:2px solid var(--ink);border-radius:14px;padding:8px 4px;text-align:center;font-size:.72rem;font-weight:700}
+.nut b{display:block;font-family:'Bricolage Grotesque';font-size:1.2rem;line-height:1.1}
+.nut .unknown b{font-family:'DM Sans',system-ui,sans-serif;font-size:.72rem;overflow-wrap:anywhere}
+.bar{display:flex;height:12px;border:2px solid var(--ink);border-radius:99px;overflow:hidden;margin:12px 0 6px;background:var(--cream)}
+.bar i{display:block;flex:0 0 auto;height:100%}
+.leg{display:flex;flex-wrap:wrap;gap:14px;font-size:.75rem;font-weight:700}
 .leg span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;border:1.5px solid var(--ink);margin-right:5px;background:var(--c)}
+.leg .pending::before{background:repeating-linear-gradient(45deg,var(--cream) 0 2px,var(--y2) 2px 3px);border-style:dashed}
 .mfoot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:20px;flex-wrap:wrap}
 .qty{display:flex;align-items:center;gap:10px;font-weight:700}
 .qty button{width:34px;height:34px;border-radius:50%;border:2px solid var(--ink);background:var(--paper);font-size:1.1rem;cursor:pointer;font-weight:800}
@@ -147,6 +151,7 @@ nav{position:sticky;top:0;z-index:50;background:var(--cream);border-bottom:3px s
 .drawer h3{font-size:1.7rem;margin-bottom:12px}
 .ci{border-bottom:2px dashed rgba(36,76,54,.3);padding:10px 0;display:flex;justify-content:space-between;gap:10px;font-size:.92rem}
 .ci small{display:block;opacity:.7}
+.ci .item-nutrition{display:block;max-width:230px;margin-top:5px;line-height:1.4}
 .ci .qty button{width:26px;height:26px;font-size:.9rem}
 .ctot{margin:14px 0;font-weight:700;display:flex;justify-content:space-between;font-size:1.15rem}
 .drawer input,.drawer select,.drawer textarea{width:100%;font:inherit;padding:10px 12px;border:2px solid var(--ink);border-radius:12px;margin:4px 0 10px;background:var(--paper);color:var(--ink)}
@@ -165,7 +170,13 @@ nav{position:sticky;top:0;z-index:50;background:var(--cream);border-bottom:3px s
  .sty b{font-size:1.08rem;line-height:1.1}
  .sty small{display:block;margin-top:3px;font-size:.74rem;line-height:1.25}
  #mtitle{font-size:1.65rem;margin-bottom:14px}
- .nut{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .nut{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+ .nut div{min-height:64px;padding:6px 2px;font-size:.62rem}
+ .nut b{font-size:.9rem}
+ .nut .unknown b{font-size:.58rem}
+}
+@media(min-width:701px) and (max-width:900px){
+ .styles{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 /* outlets */
 .group{margin:34px 0 14px;display:flex;align-items:center;gap:12px}
@@ -209,7 +220,6 @@ details p{margin-top:10px;opacity:.82}
 .contact h2{color:var(--y)}
 .contact .sub{margin-inline:auto;color:var(--cream)}
 .contact .cta{justify-content:center;margin:0 0 24px}
-.handle{font-family:'Bricolage Grotesque';font-weight:800;font-size:1.4rem;color:var(--y)}
 footer{position:relative;z-index:1;background:var(--ink);color:var(--cream);border-top:1px solid rgba(255,255,255,.15);padding:30px 0;font-size:.85rem}
 footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;opacity:.85}
 footer nav{all:unset;display:flex;gap:18px;font-weight:700}
@@ -272,7 +282,7 @@ footer nav{all:unset;display:flex;gap:18px;font-weight:700}
 <body>
 <nav>
  <div class="wrap nav">
-  <a class="logo" href="#"><img src="./public/Protein peak logo.svg" alt="Protein Peak Food Cafe"><sup>®</sup></a>
+  <a class="logo" href="#"><img src="./public/pop-logo.png" alt="POP – Power of Protein"></a>
   <div class="links" id="links">
    <a href="#about">The lore</a><a href="#menu">Menu</a><a href="#outlets">Outlets</a><a href="#bulk">Bulk orders</a><a href="#commercial">Commercial</a><a href="#contact">DM us</a>
   </div>
@@ -285,19 +295,19 @@ footer nav{all:unset;display:flex;gap:18px;font-weight:700}
  <div class="wrap">
   <div>
    <span class="eyebrow">✦ Fresh • Healthy • Protein Packed</span>
-   <h1>Protein Peak <span>Healthy cravings.<br>Peak satisfaction.</span></h1>
+   <h1><span class="brand-name">Power of Protein</span><span>Eat Smart<br>Feel Great.</span></h1>
    <p class="lead">Your cravings called. We made them protein-rich. Freshly made, naturally delicious, and customized to your liking.
  🌯</p>
    <div class="cta"><a class="btn pri" href="#menu">See the menu →</a><a class="btn" href="#outlets">Find your spot 📍</a></div>
    <div class="stats">
-    <div class="stat"><b>2026</b><small>Peak Energy</small></div>
+    <div class="stat"><b>2026</b><small>POP Energy</small></div>
     <div class="stat"><b>1</b><small>Outlet</small></div>
     <div class="stat"><b>4.6★</b><small>On Google</small></div>
-    <div class="stat"><b>₹59</b><small>Bowls from</small></div>
+    <div class="stat"><b>₹49</b><small>Bowls from</small></div>
    </div>
   </div>
   <div class="badge-art">
-   <div class="disc"><img src="./public/Protein peak logo.svg" alt="Protein Peak Cafe logo"></div>
+   <div class="disc"><img src="./public/pop-logo.png" alt="POP – Power of Protein"></div>
    <span class="sticker s1">🌯 Crave Better</span>
    <span class="sticker s2">💸 Your cravings have a new crush</span>
    <span class="sticker s3">🔥 Hot body. Cool bowls</span>
@@ -306,8 +316,8 @@ footer nav{all:unset;display:flex;gap:18px;font-weight:700}
 </header>
 
 <div class="marquee"><div>
- 🥙 High Protein Oats Bowl &nbsp;✦&nbsp; 🥜 Protein Sprouts Chaat &nbsp;✦&nbsp; 🥗 Sprouts Masala Chaat &nbsp;✦&nbsp; 🧋 Peanut Butter Protein Shake &nbsp;✦&nbsp; 🥪 Dry Fruits Banana Sandwich &nbsp;✦&nbsp; 💸 FROM ₹59 &nbsp;✦&nbsp;
- 🥙 High Protein Oats Bowl &nbsp;✦&nbsp; 🥜 Protein Sprouts Chaat &nbsp;✦&nbsp; 🥗 Sprouts Masala Chaat &nbsp;✦&nbsp; 🧋 Peanut Butter Protein Shake &nbsp;✦&nbsp; 🥪 Dry Fruits Banana Sandwich &nbsp;✦&nbsp; 💸 FROM ₹59 &nbsp;✦&nbsp;
+ 🥗 Chickpea Delight &nbsp;✦&nbsp; 🥗 Nutri Fusion &nbsp;✦&nbsp; 🍳 Egg Power Bowl &nbsp;✦&nbsp; 🥪 Energy Bite Sandwich &nbsp;✦&nbsp; 🥪 Dry Fruit Crunch Sandwich &nbsp;✦&nbsp; 🥣 Peanut Banana Oats &nbsp;✦&nbsp; 🥣 Royal Harvest Oat &nbsp;✦&nbsp; 🍎 Fruit Fusion &nbsp;✦&nbsp; 💸 FROM ₹49 &nbsp;✦&nbsp;
+ 🥗 Chickpea Delight &nbsp;✦&nbsp; 🥗 Nutri Fusion &nbsp;✦&nbsp; 🍳 Egg Power Bowl &nbsp;✦&nbsp; 🥪 Energy Bite Sandwich &nbsp;✦&nbsp; 🥪 Dry Fruit Crunch Sandwich &nbsp;✦&nbsp; 🥣 Peanut Banana Oats &nbsp;✦&nbsp; 🥣 Royal Harvest Oat &nbsp;✦&nbsp; 🍎 Fruit Fusion &nbsp;✦&nbsp; 💸 FROM ₹49 &nbsp;✦&nbsp;
 </div></div>
 
 <section id="about">
@@ -315,7 +325,7 @@ footer nav{all:unset;display:flex;gap:18px;font-weight:700}
   <div>
    <span class="eyebrow">✦ The lore</span>
    <h2>Meet your new food <em>obsession.</em></h2>
-   <p>Protein Peak Food Cafe is all about making healthy eating exciting. We serve freshly prepared, protein-packed meals made with natural ingredients, bold flavors and a whole lot of love.
+   <p>POP – Power of Protein is all about making healthy eating exciting. We serve freshly prepared, protein-packed meals made with natural ingredients, bold flavors and a whole lot of love.
 
 From customizable bowls to delicious everyday bites, we're here to prove that eating healthy can be tasty, fun and affordable.
 
@@ -324,7 +334,7 @@ Eat better. Crave more. Love every bite.</p>
     <div class="card"><div class="ic">💪🏻</div><h3>High Protein</h3><p>Don't be shy. Add extra protein.</p></div>
     <div class="card"><div class="ic">✅</div><h3>Fresh & Natural</h3><p>Naturally delicious bites, freshly made with love.</p></div>
     <div class="card"><div class="ic">💸</div><h3>Pocket-friendly</h3><p>Feel-good food that loves your wallet too.</p></div>
-    <div class="card"><div class="ic">🔥</div><h3>Customisable</h3><p>Pick your favourites and customise your nutrition.</p></div>
+    <div class="card"><div class="ic">🔥</div><h3>Customisable</h3><p>Choose your Fruit Fusion spread and sweetener.</p></div>
    </div>
   </div>
   <div class="fb confession-box">
@@ -335,8 +345,7 @@ Eat better. Crave more. Love every bite.</p>
     <button type="button" onclick="confess(1)">Don't expose me 🤫</button>
     <button type="button" onclick="confess(2)">I'm actually trying! 💪</button>
    </div>
-   <div id="peak-reply" class="peak-reply" aria-live="polite" hidden></div>
-   <a class="btn insta" href="https://www.instagram.com/protein_peak_cafe/" style="color:#244C36;">Follow @proteinpeakcafe</a>
+   <div id="pop-reply" class="pop-reply" aria-live="polite" hidden></div>
   </div>
  </div>
 </section>
@@ -345,12 +354,12 @@ Eat better. Crave more. Love every bite.</p>
  <div class="wrap">
   <span class="eyebrow">✦ The menu</span>
   <h2>Build it. Track it. <em>Order it.</em></h2>
-  <p class="sub">Pick a meal style, customise it your way, watch the nutrition update live, then add to cart and place your order.</p>
-  <div class="steps"><span class="on">1 · Meal style</span><span>2 · Pick a dish</span><span>3 · Customise</span><span>4 · Cart &amp; order</span></div>
+  <p class="sub">Choose a category, explore each dish's ingredients and nutrition, customise your order, then add to cart and order.</p>
+  <div class="steps"><span class="on">1 · Category</span><span>2 · Pick a dish</span><span>3 · Customise</span><span>4 · Cart &amp; order</span></div>
   <div class="styles" id="styles"></div>
   <h3 id="mtitle"></h3>
   <div class="dishes" id="dishes"></div>
-  <p class="note">Nutrition values are approximate per serving and change with your customisations. Prices in ₹.</p>
+  <p class="note">Carbohydrate values are to be updated. Egg Power Bowl fat is provisional.</p>
  </div>
 </section>
 <button class="fab" id="fab" onclick="openCart()">🛒 Cart <b id="fabn">0</b></button>
@@ -372,11 +381,11 @@ Eat better. Crave more. Love every bite.</p>
  <div class="wrap">
   <span class="eyebrow">✦ Order online</span>
   <h2>Too lazy to pull up? We deliver.</h2>
-  <p class="sub">Get your nearest Protein Peak outlet on Swiggy, Zomato or Ownly.</p>
+  <p class="sub">Find POP on Swiggy, Zomato or Ownly.</p>
   <div class="plat">
-   <a href="https://www.swiggy.com/search?query=Olive%20Street%20Food%20Cafe"><b>Swiggy</b><span>Order for delivery →</span></a>
-   <a href="https://www.zomato.com/bangalore/restaurants?q=Olive%20Street%20Food%20Cafe"><b>Zomato</b><span>Order for delivery →</span></a>
-   <!-- <a href="https://play.google.com/store/search?q=Ownly%20food%20delivery&c=apps"><b>Ownly</b><span>Order on Ownly app →</span></a> -->
+   <!-- <a href="https://www.swiggy.com/search?query=POP%20Power%20of%20Protein"><b>Swiggy</b><span>Order for delivery →</span></a> -->
+   <!-- <a href="https://www.zomato.com/bangalore/restaurants?q=POP%20Power%20of%20Protein"><b>Zomato</b><span>Order for delivery →</span></a> -->
+   <a href="https://play.google.com/store/search?q=Ownly%20food%20delivery&c=apps"><b>Ownly</b><span>Order on Ownly app →</span></a>
   </div>
  </div>
 </section>
@@ -387,9 +396,9 @@ Eat better. Crave more. Love every bite.</p>
   <h2>Bulk orders, commercial</h2>
   <p class="sub">Ordering for a crowd, have a space for us, or want to join the crew? We're so down to work with you.</p>
   <div class="b3">
-   <div class="card"><div class="ic">📦</div><h3>Bulk Orders</h3><p>Rolls, burgers and shakes in bulk, packed and ready for your crowd.</p><ul><li>Corporates &amp; office orders</li><li>Events</li><li>House parties</li></ul><a class="btn yel" href="https://www.instagram.com/protein_peak_cafe/">Order in bulk</a></div>
-   <div class="card" id="commercial"><div class="ic">🏢</div><h3>Commercial</h3><p>Got a commercial space, food court or tech park spot? Let's bring Olive there. We lease spaces, we don't sell franchises.</p><ul><li>Food courts, malls &amp; tech parks</li><li>Landlords: lease your space to us</li><li>Commercial space enquiries</li></ul><a class="btn yel" href="https://www.instagram.com/protein_peak_cafe/">Talk to us</a></div>
-   <div class="card"><div class="ic">🧑‍🍳</div><h3>Careers</h3><p>Join a growing brand, in the kitchen, on the floor or in operations.</p><ul><li>Kitchen &amp; service crew</li><li>Outlet management</li><li>Warehouse &amp; operations</li><li>Training provided</li></ul><a class="btn yel" href="https://www.instagram.com/protein_peak_cafe/">Slide in 👀</a></div>
+   <div class="card"><div class="ic">📦</div><h3>Bulk Orders</h3><p>Rolls, burgers and shakes in bulk, packed and ready for your crowd.</p><ul><li>Corporates &amp; office orders</li><li>Events</li><li>House parties</li></ul><p class="note">For bulk orders, visit our Electronic City outlet.</p></div>
+   <div class="card" id="commercial"><div class="ic">🏢</div><h3>Commercial</h3><p>Got a commercial space, food court or tech park spot? Let's bring POP there. We lease spaces, we don't sell franchises.</p><ul><li>Food courts, malls &amp; tech parks</li><li>Landlords: lease your space to us</li><li>Commercial space enquiries</li></ul><p class="note">For commercial enquiries, visit our Electronic City outlet.</p></div>
+   <div class="card"><div class="ic">🧑‍🍳</div><h3>Careers</h3><p>Join a growing brand, in the kitchen, on the floor or in operations.</p><ul><li>Kitchen &amp; service crew</li><li>Outlet management</li><li>Warehouse &amp; operations</li><li>Training provided</li></ul><p class="note">For career enquiries, visit our Electronic City outlet.</p></div>
   </div>
  </div>
 </section>
@@ -405,17 +414,16 @@ Eat better. Crave more. Love every bite.</p>
 <section class="contact" id="contact">
  <div class="wrap">
   <span class="eyebrow" style="background:var(--y);color:var(--ink)">✦ Contact</span>
-  <h2>Slide into our DMs 📩</h2>
-  <p class="sub">Questions, feedback, bulk orders or partnership enquiries? DM us on Instagram and the team will get back to you.</p>
-  <div class="cta"><a class="btn yel" href="https://www.instagram.com/protein_peak_cafe/" style="color:#244C36">DM us on Instagram</a><a class="btn" href="#outlets" style="color:#244C36">Visit an outlet 📍</a></div>
-  <div class="handle">@proteinpeakfoodcafe</div>
+  <h2>Get in touch</h2>
+  <p class="sub">Questions, feedback, bulk orders or partnership enquiries? Visit our Electronic City outlet to connect with the team.</p>
+  <div class="cta"><a class="btn" href="#outlets" style="color:#244C36">Visit an outlet 📍</a></div>
  </div>
 </section>
 
 <footer>
  <div class="wrap">
-  <div>© Protein Peak Food Cafe® · Peak Taste Since 2026 · Bengaluru, India<br>Protein Peak® is all about making nutritious eating delicious, accessible and exciting. All rights reserved.</div>
-  <nav><a href="#menu">Menu</a><a href="#outlets">Outlets</a><a href="#bulk">Bulk orders</a><a href="https://www.instagram.com/protein_peak_cafe/">Instagram</a></nav>
+  <div>© POP – Power of Protein · Eat Smart · Feel Great · Bengaluru, India<br>POP is all about making nutritious eating delicious, accessible and exciting. All rights reserved.</div>
+  <nav><a href="#menu">Menu</a><a href="#outlets">Outlets</a><a href="#bulk">Bulk orders</a></nav>
  </div>
 </footer>
 
@@ -428,66 +436,81 @@ const G={
  top:{n:"Toppings",t:"multi",o:[["Banana",15,45,1,12,0],["Mixed berries",25,30,0,7,0],["Almonds",20,70,3,3,6],["Peanut butter",20,95,4,3,8],["Honey",10,45,0,12,0],["Chia seeds",10,50,2,4,3],["Whey scoop",60,120,24,3,2]]},
  add:{n:"Boost it",t:"multi",o:[["Whey scoop",60,120,24,3,2],["Peanut butter",20,95,4,3,8],["Chia seeds",10,50,2,4,3]]},
  sn:{n:"Add-ons",t:"multi",o:[["Extra dip",10,30,0,5,1],["2 egg whites",30,35,7,0,0],["Extra portion",50,120,8,14,4]]},
- sz:{n:"Size",t:"one",o:[["Regular",0,0,0,0,0],["Large",30,80,3,12,2]]}
+ sz:{n:"Size",t:"one",o:[["Regular",0,0,0,0,0],["Large",30,80,3,12,2]]},
+ spread:{n:"Spread",t:"one",o:[["Peanut Butter",0],["Chocolate Butter",0]]},
+ sweetener:{n:"Sweetener",t:"one",o:[["Honey",0],["Chocolate Syrup",0]]},
+ addons:{n:"Add-ons",t:"multi",o:[
+  ["Dry Fruits (1 Scoop)",10],["Honey",15],["Chocolate Syrup",15],["Peanut Butter",20],
+  ["Chocolate Butter",20],["Protein Powder",20],["Yoga Bar Oats",20]
+ ]}
 };
-/* PLACEHOLDER menu: replace names, prices & nutrition with your real Protein Peak menu */
+/* carbs are null until final values are available */
 const M=[
- {e:"🥗",l:"Oats Bowls",d:"Build your own or pick a signature bowl",items:[
-  {id:"o0",n:"Build Your Own Oats Bowl",d:"Pick your oats, liquid and toppings",p:99,m:[0,0,0,0],g:["base","liq","top"]},
-  {id:"o1",n:"Choco Peanut Power Oats",d:"Cocoa, peanut butter and banana",p:179,m:[420,22,48,15],g:["add"]},
-  {id:"o2",n:"Berry Almond Overnight Oats",d:"Greek yogurt, berries and almonds",p:169,m:[360,16,46,11],g:["add"]},
-  {id:"o3",n:"Banana Walnut Oats",d:"Warm oats, banana and walnuts",p:159,m:[380,13,52,12],g:["add"]}]},
- {e:"🥜",l:"Snacks",d:"High-protein bites for any time",items:[
-  {id:"s1",n:"Protein Sprouts Chaat",d:"Mixed sprouts, lime and spices",p:99,m:[180,12,24,4],g:["sn"]},
-  {id:"s2",n:"Roasted Makhana Mix",d:"Light, crunchy and filling",p:89,m:[150,5,22,5],g:[]},
-  {id:"s3",n:"Paneer Tikka Bites",d:"Grilled paneer with mint dip",p:149,m:[260,20,6,17],g:["sn"]},
-  {id:"s4",n:"Egg White Wrap",d:"Whole wheat wrap, egg whites, veggies",p:129,m:[280,22,28,8],g:["sn"]}]},
- {e:"🥤",l:"Coolers",d:"Shakes, smoothies and fresh coolers",comingSoon:"A little secret is about to hit the menu",items:[
-  {id:"c1",n:"Peanut Butter Protein Shake",d:"Thick, creamy and chilled",p:169,m:[320,28,22,14],g:["sz","add"]},
-  {id:"c2",n:"Cold Coffee Protein",d:"Cold brew with whey",p:149,m:[210,20,18,6],g:["sz"]},
-  {id:"c3",n:"Mint Lime Cooler",d:"Fresh, zero-guilt refresher",p:79,m:[60,0,15,0],g:["sz"]},
-  {id:"c4",n:"Banana Date Smoothie",d:"Naturally sweet and energising",p:139,m:[250,8,48,4],g:["sz"]}]}
+ {e:"🥗",l:"Bowls",d:"3 items",items:[
+   {id:"b1",n:"Chickpea Delight",d:"Bright chickpeas with crisp vegetables, pumpkin seeds and lemon.",serving:"100 g",ingredients:"Boiled chickpeas, cucumber, tomato, onion, pumpkin seeds, lemon juice and chaat masala.",p:49,m:[110,6,null,4.8],g:[]},
+   {id:"b2",n:"Nutri Fusion",d:"Chickpeas, mixed grams and sweet corn with peanuts, cucumber and chaat masala.",serving:"100 g",ingredients:"Boiled chickpeas, green gram, brown gram, sweet corn, peanuts, tomato, cucumber, lemon juice and chaat masala.",p:59,m:[145,7.8,null,4.5],g:[]},
+   {id:"b3",n:"Egg Power Bowl",d:"Two whole eggs with crisp carrot, cucumber, onion and sweet corn.",serving:"160 g",ingredients:"2 whole eggs, carrot, cucumber, onion and sweet corn.",nutritionNote:"Fat is a provisional estimate.",p:69,m:[203,16,null,10],g:[]}]},
+ {e:"🥪",l:"Sandwiches",d:"2 items",items:[
+   {id:"s1",n:"Energy Bite Sandwich",d:"Brown bread layered with banana, peanut butter, almonds and chocolate syrup or honey.",serving:"215 g",ingredients:"3 slices brown bread, banana, peanut butter, almond and chocolate syrup / honey.",p:79,m:[465,14,null,8.5],g:[]},
+   {id:"s2",n:"Dry Fruit Crunch Sandwich",d:"Brown bread with crunchy dry fruits, peanut butter and chocolate syrup or honey.",serving:"130 g",ingredients:"3 slices brown bread, dry fruits, chocolate syrup / honey and peanut butter.",p:89,m:[405,11,null,6.5],g:[]}]},
+ {e:"🥣",l:"Oats",d:"3 items",items:[
+   {id:"o1",n:"Peanut Banana Oats",d:"Soaked oats with milk, chia, peanut butter, banana and pumpkin seeds.",serving:"215 g",ingredients:"Soaked oats, milk, chia seeds, peanut butter, banana and pumpkin seeds.",p:99,m:[330,14.5,null,7.5],g:[]},
+   {id:"o2",n:"Royal Harvest Oat",d:"Soaked oats with fruit, flax seeds, peanut butter and dry fruits.",serving:"250 g",ingredients:"Soaked oats, milk, chia seeds, flax seeds, peanut butter, pomegranate, apple, banana and dry fruits.",p:129,m:[445,15,null,10],g:[]},
+   {id:"o3",n:"Fruit Fusion",d:"Soaked oats with milk, chia, flax, apple, banana and pomegranate.",serving:"240 g",ingredients:"Soaked oats, milk, chia seeds, flax seeds, apple, banana, pomegranate, peanut butter or chocolate butter, honey or chocolate syrup.",nutritionNote:"Variant-specific nutrition values were not provided.",p:109,m:[380,13,null,8.5],g:["spread","sweetener"]}]},
+  {e:"🥤",l:"Coolers",d:"Shakes, smoothies and fresh coolers",comingSoon:"A little secret is about to hit the menu",items:[
+   {id:"c1",n:"Peanut Butter Protein Shake",d:"Thick, creamy and chilled",p:169,m:[320,28,22,14],g:["sz","add"]},
+   {id:"c2",n:"Cold Coffee Protein",d:"Cold brew with whey",p:149,m:[210,20,18,6],g:["sz"]},
+   {id:"c3",n:"Mint Lime Cooler",d:"Fresh, zero-guilt refresher",p:79,m:[60,0,15,0],g:["sz"]},
+   {id:"c4",n:"Banana Date Smoothie",d:"Naturally sweet and energising",p:139,m:[250,8,48,4],g:["sz"]}
+  ]}
 ];
 const $=id=>document.getElementById(id),r=x=>Math.round(x*10)/10;
 let cat=0,cur=null,cart=[];
-const macs=m=>m[0]?`<span>${m[0]} kcal</span><span>${m[1]}g protein</span><span>${m[2]}g carbs</span><span>${m[3]}g fat</span>`:'<span>Nutrition builds as you pick</span>';
+ const macs=m=>`<span>${r(m[0])} kcal</span><span>${r(m[1])} g protein</span><span class="${m[2]===null?'unknown':''}">${m[2]===null?'To be updated':`${r(m[2])} g carbs`}</span><span>${r(m[3])} g fat</span>`;
 function drawMenu(){
- $('styles').innerHTML=M.map((c,i)=>`<button class="sty ${i==cat?'on':''} ${c.comingSoon?'secret-menu':''}" onclick="cat=${i};drawMenu()">${c.comingSoon?'<b>THE SECRET MENU</b>':`<span class="e">${c.e}</span><b>${c.l}</b><small>${c.d}</small>`}</button>`).join('');
+  $('styles').innerHTML=M.map((c,i)=>`<button type="button" aria-pressed="${i===cat}" class="sty ${i==cat?'on':''} ${c.comingSoon?'secret-menu':''}" onclick="cat=${i};drawMenu()">${c.comingSoon?'<b>THE SECRET MENU</b>':`<span class="e">${c.e}</span><b>${c.l}</b><small>${c.d}</small>`}</button>`).join('');
  $('mtitle').textContent=M[cat].comingSoon?'THE SECRET MENU':M[cat].l;
- $('dishes').innerHTML=M[cat].comingSoon?`<div class="card coming-soon">${M[cat].comingSoon}</div>`:M[cat].items.map((it,i)=>`<div class="card dish"><h4>${it.n}</h4><p>${it.d}</p><div class="mac">${macs(it.m)}</div><div class="row"><span class="price">${it.m[0]?'':'from '}₹${it.p}</span><button class="btn pri" onclick="openItem(${i})">${it.g.length?'Customise':'Add'} →</button></div></div>`).join('');
+  $('dishes').innerHTML=M[cat].comingSoon?`<div class="card coming-soon">${M[cat].comingSoon}</div>`:M[cat].items.map((it,i)=>`<div class="card dish"><h4>${it.n}</h4><p class="description">${it.d}</p><div class="mac">${macs(it.m)}</div><div class="row"><span class="price">₹${it.p}</span><button type="button" class="btn pri" onclick="openItem(${i})">Customise</button></div></div>`).join('');
 }
-function calc(){let p=cur.it.p,m=[...cur.it.m];cur.it.g.forEach(g=>cur.sel[g].forEach(j=>{const o=G[g].o[j];p+=o[1];for(let k=0;k<4;k++)m[k]+=o[k+2]}));return{p,m}}
-function nutHTML(m){const a=m[1]*4,b=m[2]*4,c=m[3]*9,t=a+b+c||1;
- return `<div class="nut"><div><b>${r(m[0])}</b>kcal</div><div><b>${r(m[1])}g</b>protein</div><div><b>${r(m[2])}g</b>carbs</div><div><b>${r(m[3])}g</b>fat</div></div><div class="bar"><i style="width:${a/t*100}%;background:var(--ink)"></i><i style="width:${b/t*100}%;background:var(--y2)"></i><i style="width:${c/t*100}%;background:var(--red)"></i></div><div class="leg"><span style="--c:var(--ink)">Protein</span><span style="--c:var(--y2)">Carbs</span><span style="--c:var(--red)">Fat</span></div>`}
+const groupsFor=it=>[...it.g,'addons'];
+function calc(it=cur.it,sel=cur.sel){let p=it.p,m=[...it.m];groupsFor(it).forEach(g=>(sel[g]||[]).forEach(j=>{const o=G[g].o[j];p+=o[1];for(let k=0;k<4;k++)if(m[k]!==null&&Number.isFinite(o[k+2]))m[k]+=o[k+2]}));return{p,m}}
+function nutHTML(m){
+ const incomplete=m[2]===null;
+ const nutrition=`<div class="nut"><div><b>${r(m[0])}</b>kcal</div><div><b>${r(m[1])}g</b>protein</div><div class="${incomplete?'unknown':''}"><b>${incomplete?'To be updated':`${r(m[2])}g`}</b>carbs</div><div><b>${r(m[3])}g</b>fat</div></div>`;
+ const protein=m[1]*4,carbs=incomplete?0:m[2]*4,fat=m[3]*9,total=protein+carbs+fat||1;
+ const bar=`<div class="bar"><i style="width:${protein/total*100}%;background:var(--ink)"></i>${incomplete?'':`<i style="width:${carbs/total*100}%;background:var(--y2)"></i>`}<i style="width:${fat/total*100}%;background:var(--red)"></i></div>`;
+ const legend=`<div class="leg"><span style="--c:var(--ink)">Protein</span><span class="${incomplete?'pending':''}" style="--c:var(--y2)">Carbs${incomplete?' (pending)':''}</span><span style="--c:var(--red)">Fat</span></div>`;
+ return nutrition+bar+legend+(incomplete?'<p class="note">Macro breakdown incomplete: the bar shows protein and fat only; carbohydrate data is pending.</p>':'');
+}
 function openItem(i){
  const it=M[cat].items[i];cur={it,sel:{},q:1};
- it.g.forEach(g=>cur.sel[g]=G[g].t=='one'?[0]:[]);
- $('modal').innerHTML=`<button class="x" onclick="closeAll()">✕</button><h3>${it.n}</h3><p>${it.d}</p>`+it.g.map(g=>`<div class="grp"><h5>${G[g].n} <small>${G[g].t=='one'?'pick one':'pick any'}</small></h5><div class="chips">`+G[g].o.map((o,j)=>`<label class="chip"><input type="${G[g].t=='one'?'radio':'checkbox'}" name="${g}" ${cur.sel[g].includes(j)?'checked':''} onchange="tog('${g}',${j})"><span>${o[0]}${o[1]?' +₹'+o[1]:''}</span></label>`).join('')+`</div></div>`).join('')+`<div class="grp"><h5>Your nutrition</h5><div id="nut"></div></div><div class="mfoot"><div class="qty"><button onclick="cq(-1)">−</button><span id="mq">1</span><button onclick="cq(1)">+</button></div><button class="btn pri" id="addb" onclick="addCart()"></button></div>`;
+ groupsFor(it).forEach(g=>cur.sel[g]=G[g].t=='one'?[0]:[]);
+ $('modal').innerHTML=`<button class="x" type="button" aria-label="Close customisation" onclick="closeAll()">✕</button><h3>${it.n}</h3>${it.d?`<p>${it.d}</p>`:''}${it.serving?`<p>Serving: ${it.serving}</p>`:''}${it.ingredients?`<p>Ingredients: ${it.ingredients}</p>`:''}${it.nutritionNote?`<p class="note">${it.nutritionNote}</p>`:''}`+groupsFor(it).map(g=>`<div class="grp"><h5>${G[g].n} <small>${g==='addons'?'optional · choose any':G[g].t=='one'?'pick one':'pick any'}</small></h5><div class="chips">`+G[g].o.map((o,j)=>`<label class="chip"><input type="${G[g].t=='one'?'radio':'checkbox'}" name="${g}" ${cur.sel[g].includes(j)?'checked':''} onchange="tog('${g}',${j})"><span>${o[0]}${o[1]?' +₹'+o[1]:''}</span></label>`).join('')+`</div></div>`).join('')+`<div class="grp"><h5>Your nutrition</h5><div id="nut"></div></div><div class="mfoot"><div class="qty"><button type="button" aria-label="Decrease quantity" onclick="cq(-1)">−</button><span id="mq">1</span><button type="button" aria-label="Increase quantity" onclick="cq(1)">+</button></div><button type="button" class="btn pri" id="addb" onclick="addCart()"></button></div>`;
  upNut();showP('modal');
 }
 function tog(g,j){const s=cur.sel[g];if(G[g].t=='one')cur.sel[g]=[j];else{const x=s.indexOf(j);x<0?s.push(j):s.splice(x,1)}upNut()}
 function cq(d){cur.q=Math.max(1,cur.q+d);$('mq').textContent=cur.q;upNut()}
-function upNut(){const{p,m}=calc();$('nut').innerHTML=nutHTML(m);$('addb').textContent=`Add to cart · ₹${p*cur.q}`}
-function addCart(){
- const{p,m}=calc(),s=cur.it.g.map(g=>cur.sel[g].map(j=>G[g].o[j][0])).flat().join(', '),k=cur.it.id+'|'+s,e=cart.find(x=>x.k==k);
- e?e.q+=cur.q:cart.push({k,n:cur.it.n,s,q:cur.q,p,m});
- closeAll();upCart();toast('Added to cart ✓');
+function upNut(){const{p,m}=calc();$('nut').innerHTML=nutHTML(m);$('addb').textContent=`Add to Cart · ₹${p*cur.q}`}
+function saveCart(it,sel,q){
+ const{p,m}=calc(it,sel),options=groupsFor(it).flatMap(g=>(sel[g]||[]).map(j=>({group:g,name:G[g].o[j][0],price:G[g].o[j][1]||0}))),s=options.filter(o=>o.group!=='addons').map(o=>o.name).join(', '),k=it.id+'|'+options.map(o=>`${o.group}:${o.name}`).join('|'),e=cart.find(x=>x.k==k);
+ e?e.q+=q:cart.push({k,n:it.n,s,options,q,p,m});
 }
+function addCart(){saveCart(cur.it,cur.sel,cur.q);closeAll();upCart();toast('Added to cart ✓')}
 function upCart(){
  $('fabn').textContent=cart.reduce((a,c)=>a+c.q,0);
- $('citems').innerHTML=cart.length?cart.map((c,i)=>`<div class="ci"><div><b>${c.n}</b><small>${c.s||'As served'}</small><small>${r(c.m[0]*c.q)} kcal · ${r(c.m[1]*c.q)}g protein</small></div><div style="text-align:right"><b>₹${c.p*c.q}</b><div class="qty"><button onclick="cc(${i},-1)">−</button>${c.q}<button onclick="cc(${i},1)">+</button></div></div></div>`).join(''):'<p>Your cart is empty. Pick something from the menu.</p>';
- const t=[0,0,0,0];cart.forEach(c=>c.m.forEach((v,k)=>t[k]+=v*c.q));
+ $('citems').innerHTML=cart.length?cart.map((c,i)=>`<div class="ci"><div><b>${c.n}</b>${c.s?`<small>${c.s}</small>`:'<small>As served</small>'}${c.options.some(o=>o.group==='addons')?`<small>Add-ons: ${c.options.filter(o=>o.group==='addons').map(o=>`${o.name} +₹${o.price} each`).join(', ')}</small>`:''}<small class="item-nutrition">Calories: ${r(c.m[0]*c.q)} kcal · Protein: ${r(c.m[1]*c.q)} g · Carbs: ${c.m[2]===null?'To be updated':`${r(c.m[2]*c.q)} g`} · Fat: ${r(c.m[3]*c.q)} g</small></div><div style="text-align:right"><b>₹${c.p*c.q}</b><div class="qty"><button type="button" aria-label="Decrease ${c.n} quantity" onclick="cc(${i},-1)">−</button>${c.q}<button type="button" aria-label="Increase ${c.n} quantity" onclick="cc(${i},1)">+</button></div></div></div>`).join(''):'<p>Your cart is empty. Pick something from the menu.</p>';
+ const t=[0,0,0,0],carbsIncomplete=cart.some(c=>c.m[2]===null);cart.forEach(c=>c.m.forEach((v,k)=>{if(v!==null)t[k]+=v*c.q}));if(carbsIncomplete)t[2]=null;
  $('ctot').innerHTML=`<span>Total</span><span>₹${cart.reduce((a,c)=>a+c.p*c.q,0)}</span>`;
  $('ctn').innerHTML=cart.length?'<h5 style="margin-bottom:6px">Order nutrition</h5>'+nutHTML(t):'';
 }
 function cc(i,d){cart[i].q+=d;if(cart[i].q<1)cart.splice(i,1);upCart()}
 function confess(choice){
  const replies=[
-  "Protein Peak: Monday again? 😂 Let's make today the day!",
-  "Protein Peak: Caught you! 🤫 Don't worry, we've got some delicious motivation.",
-  "Protein Peak: Now that's the energy we love! 💪 Keep going, we've got your cravings covered."
+  "POP: Monday again? 😂 Let's make today the day!",
+  "POP: Caught you! 🤫 Don't worry, we've got some delicious motivation.",
+  "POP: Now that's the energy we love! 💪 Keep going, we've got your cravings covered."
  ];
- const reply=$('peak-reply');
+ const reply=$('pop-reply');
  reply.textContent=replies[choice];
  reply.hidden=false;
 }
@@ -499,7 +522,7 @@ function placeOrder(){
  if(ph.length<10)return $('err').textContent='Enter a valid 10-digit mobile number.';
  if(del&&!v('ca'))return $('err').textContent='Please enter your delivery address.';
  const tot=cart.reduce((a,c)=>a+c.p*c.q,0);
- const msg=`*New order – Protein Peak*\n`+cart.map(c=>`• ${c.q} × ${c.n}${c.s?' ('+c.s+')':''} – ₹${c.p*c.q}`).join('\n')+`\n*Total: ₹${tot}*\n\nName: ${v('cn')}\nMobile: ${ph}\nType: ${v('ot')}${del?'\nAddress: '+v('ca'):''}\nTime: ${v('ct')||'ASAP'}\nNotes: ${v('cnote')||'-'}`;
+ const msg=`*New order – POP (Power of Protein)*\n`+cart.map(c=>`• ${c.q} × ${c.n}${c.options.length?' ('+c.options.map(o=>o.group==='addons'?`Add-on: ${o.name} +₹${o.price} each`:o.name).join(', ')+')':''} – ₹${c.p*c.q}`).join('\n')+`\n*Total: ₹${tot}*\n\nName: ${v('cn')}\nMobile: ${ph}\nType: ${v('ot')}${del?'\nAddress: '+v('ca'):''}\nTime: ${v('ct')||'ASAP'}\nNotes: ${v('cnote')||'-'}`;
  window.open(`https://wa.me/${WA}?text=${encodeURIComponent(msg)}`,'_blank');
  cart=[];upCart();closeAll();toast('Order sent to WhatsApp ✓');
 }
@@ -520,19 +543,19 @@ const O=[
 ["Infosys Limited","4.6 · 663","Electronic City Phase I, Electronic City, Doddathoguru, Karnataka 560100","Daily, 11 am – 11:30 pm","Dine-in · Pickup · Delivery","https://www.google.com/maps/place/Infosys+Limited,+Electronic+City+Phase+I,+Electronic+City,+Doddathoguru,+Karnataka+560100/@12.8417939,77.6631314,1438m/data=!3m1!1e3!4m9!1m2!2m1!1sinfosys+electronic+city!3m5!1s0x3bae6c8445e37e43:0xe47837fd96d9602a!8m2!3d12.8422128!4d77.6611529!16s%2Fg%2F11lsng16k7?entry=ttu&g_ep=EgoyMDI2MTExNi4wIKXMDSoASAFQAw%3D%3D"],
 ]],
 ];
-document.getElementById('outs').innerHTML=O.map(([g,l])=>`<div class="group"><h3>${g}</h3><span>${l.length} outlet${l.length>1?'s':''}</span></div><div class="grid">`+l.map(([n,r,a,t,s,m])=>`<div class="card out"><h4>${n}</h4><div class="rate">★ ${r.split(' · ')[0]} · ${r.split(' · ')[1]} Google reviews</div><dl><dt>Address</dt><dd>${a}</dd><dt>Timings</dt><dd>${t}</dd><dt>Services</dt><dd>${s}</dd></dl><a class="go" href="${m||'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent('Olive Street Food Cafe - '+n)}">Get directions →</a></div>`).join('')+`</div>`).join('');
+document.getElementById('outs').innerHTML=O.map(([g,l])=>`<div class="group"><h3>${g}</h3><span>${l.length} outlet${l.length>1?'s':''}</span></div><div class="grid">`+l.map(([n,r,a,t,s,m])=>`<div class="card out"><h4>${n}</h4><div class="rate">★ ${r.split(' · ')[0]} · ${r.split(' · ')[1]} Google reviews</div><dl><dt>Address</dt><dd>${a}</dd><dt>Timings</dt><dd>${t}</dd><dt>Services</dt><dd>${s}</dd></dl><a class="go" href="${m||'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent('POP - '+n)}">Get directions →</a></div>`).join('')+`</div>`).join('');
 
 const F=[
-["What is Protein Peak all about?","We're here to make healthy eating exciting! Think delicious, protein-packed food, fresh ingredients and flavors that'll keep you coming back for more."],
-["Who founded Protein Peak Food Cafe?","A lazy bitch with zero brain cells who somehow completed engineering, got zero job offers, fell into depression, and then decided to open a high-protein food cafe."],
-// ["Do you offer franchises?","No. All Olive Street outlets are owned and operated by Foobay Hospitality Pvt. Ltd. We don't sell franchises."],
-["How do I place a large office order?","Just DM us on Instagram @proteinpeakfoodcafe with the number of people, what you’d like, date, time and delivery location, and we’ll handle the rest."],
-["Can I customise my order?","Absolutely. Build your own oats bowl, add nuts & seeds, boost protein, mix it match it make it yours. Nutrition updates live as you customise."],
+["What is POP – Power of Protein?","POP is all about making healthy eating exciting! Think delicious, protein-packed food, fresh ingredients and flavors that'll keep you coming back for more."],
+["Who founded POP?","POP was founded to make high-protein food delicious, accessible and exciting."],
+// ["Do you offer franchises?","No. POP outlets are owned and operated by us. We don't sell franchises."],
+["How do I place a large office order?","For bulk-order enquiries, visit our Electronic City outlet with the number of people, items, date, time and delivery location."],
+["Can I customise my order?","Fruit Fusion can be customised with peanut butter or chocolate butter, and honey or chocolate syrup."],
 ["When are we going on a date??","?"],
 ["What are the timings?","Outlets are open daily from around 06 am to 10 am. Closes when owner mood swings"],
-["What is the price range?","Very pocket-friendly. Bowls start from ₹59, most items stay under ₹39–199."],
+["What is the price range?","Prices range from ₹49 to ₹129 across the current menu."],
 // ["Do you deliver?","Yes. Order from your nearest outlet on Swiggy, Zomato or Ownly."],
-// ["Do you take bulk orders?","Yes. We take bulk orders for corporates, events and house parties. DM us on Instagram @proteinpeakfoodcafe."]
+// ["Do you take bulk orders?","Yes. POP takes bulk orders for corporates, events and house parties."]
 ];
 document.getElementById('faq').innerHTML=F.map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join('');
 </script>
