@@ -47,6 +47,22 @@
       cursor: pointer;
     }
     button:disabled { opacity: .65; cursor: wait; }
+    button.secondary {
+      border: 2px solid #244c36;
+      color: #244c36;
+      background: transparent;
+    }
+    button.link {
+      width: auto;
+      min-height: auto;
+      margin-top: .75rem;
+      padding: .25rem 0;
+      color: #244c36;
+      background: none;
+      font-weight: 600;
+      text-decoration: underline;
+    }
+    .hint { margin: .35rem 0 0; font-size: .9rem; }
     #status-message { min-height: 1.5em; }
   </style>
 </head>
@@ -62,6 +78,28 @@
         <input id="password" name="password" type="password" autocomplete="current-password" required>
         <button id="login-button" type="submit">Sign in</button>
       </form>
+      <button id="forgot-button" class="link" type="button" hidden>Forgot password?</button>
+    </section>
+    <section id="forgot-panel" hidden>
+      <p>Enter your admin email. If an account exists, we will send a password reset link.</p>
+      <form id="forgot-form">
+        <label for="forgot-email">Email</label>
+        <input id="forgot-email" name="email" type="email" autocomplete="username" required>
+        <button id="forgot-submit" type="submit">Send reset link</button>
+      </form>
+      <button id="forgot-back" class="secondary" type="button">Back to sign in</button>
+    </section>
+    <section id="reset-panel" hidden>
+      <p>Choose a new password for your admin account.</p>
+      <form id="reset-form">
+        <label for="new-password">New password</label>
+        <input id="new-password" name="new-password" type="password" autocomplete="new-password" minlength="12" required aria-describedby="password-hint">
+        <p id="password-hint" class="hint">At least 12 characters and no more than 72 bytes (accents, symbols and emoji use more than one byte).</p>
+        <label for="confirm-password">Confirm new password</label>
+        <input id="confirm-password" name="confirm-password" type="password" autocomplete="new-password" minlength="12" required>
+        <button id="reset-submit" type="submit">Update password</button>
+      </form>
+      <button id="reset-cancel" class="secondary" type="button">Cancel</button>
     </section>
     <section id="signed-in-panel" hidden>
       <p>You are signed in.</p>

@@ -36,6 +36,10 @@ esbuild.build({
     __SUPABASE_PUBLISHABLE_KEY__: JSON.stringify(
       process.env.SUPABASE_PUBLISHABLE_KEY || ""
     ),
+    // Admin password recovery is enabled for Preview/Development builds only.
+    __PASSWORD_RECOVERY_ENABLED__: JSON.stringify(
+      process.env.VERCEL_ENV !== "production"
+    ),
   },
   outfile: path.join(outputDirectory, "admin", "admin-entry.js"),
 }).catch((error) => {
