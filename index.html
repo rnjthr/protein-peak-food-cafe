@@ -157,6 +157,9 @@ nav{position:sticky;top:0;z-index:50;background:var(--cream);border-bottom:3px s
 .drawer input,.drawer select,.drawer textarea{width:100%;font:inherit;padding:10px 12px;border:2px solid var(--ink);border-radius:12px;margin:4px 0 10px;background:var(--paper);color:var(--ink)}
 .drawer label{font-weight:700;font-size:.82rem}
 .err{color:#b3261e;font-weight:700;font-size:.85rem;margin-bottom:8px}
+.err.success{color:var(--ink)}
+.checkout-actions{display:grid;gap:8px;margin-top:8px}
+.checkout-actions button:disabled{opacity:.65;cursor:wait}
 .toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:var(--ink);color:var(--cream);padding:10px 20px;border-radius:99px;font-weight:700;z-index:120;opacity:0;pointer-events:none;transition:.25s}
 .toast.on{opacity:1}
 @media(max-width:700px){
@@ -465,7 +468,7 @@ const M=[
   ]}
 ];
 const $=id=>document.getElementById(id),r=x=>Math.round(x*10)/10;
-let cat=0,cur=null,cart=[];
+let cat=0,cur=null,cart=[],checkoutSubmitting=false,checkoutUncertain=false;
  const macs=m=>`<span>${r(m[0])} kcal</span><span>${r(m[1])} g protein</span><span class="${m[2]===null?'unknown':''}">${m[2]===null?'To be updated':`${r(m[2])} g carbs`}</span><span>${r(m[3])} g fat</span>`;
 function drawMenu(){
   $('styles').innerHTML=M.map((c,i)=>`<button type="button" aria-pressed="${i===cat}" class="sty ${i==cat?'on':''} ${c.comingSoon?'secret-menu':''}" onclick="cat=${i};drawMenu()">${c.comingSoon?'<b>THE SECRET MENU</b>':`<span class="e">${c.e}</span><b>${c.l}</b><small>${c.d}</small>`}</button>`).join('');
@@ -493,9 +496,9 @@ function cq(d){cur.q=Math.max(1,cur.q+d);$('mq').textContent=cur.q;upNut()}
 function upNut(){const{p,m}=calc();$('nut').innerHTML=nutHTML(m);$('addb').textContent=`Add to Cart · ₹${p*cur.q}`}
 function saveCart(it,sel,q){
  const{p,m}=calc(it,sel),options=groupsFor(it).flatMap(g=>(sel[g]||[]).map(j=>({group:g,name:G[g].o[j][0],price:G[g].o[j][1]||0}))),s=options.filter(o=>o.group!=='addons').map(o=>o.name).join(', '),k=it.id+'|'+options.map(o=>`${o.group}:${o.name}`).join('|'),e=cart.find(x=>x.k==k);
- e?e.q+=q:cart.push({k,n:it.n,s,options,q,p,m});
+ e?e.q+=q:cart.push({k,productId:it.id,n:it.n,s,options,q,p,m});
 }
-function addCart(){saveCart(cur.it,cur.sel,cur.q);closeAll();upCart();toast('Added to cart ✓')}
+function addCart(){if(checkoutSubmitting)return;saveCart(cur.it,cur.sel,cur.q);closeAll();upCart();clearCheckoutMessage();toast('Added to cart ✓')}
 function upCart(){
  $('fabn').textContent=cart.reduce((a,c)=>a+c.q,0);
  $('citems').innerHTML=cart.length?cart.map((c,i)=>`<div class="ci"><div><b>${c.n}</b>${c.s?`<small>${c.s}</small>`:'<small>As served</small>'}${c.options.some(o=>o.group==='addons')?`<small>Add-ons: ${c.options.filter(o=>o.group==='addons').map(o=>`${o.name} +₹${o.price} each`).join(', ')}</small>`:''}<small class="item-nutrition">Calories: ${r(c.m[0]*c.q)} kcal · Protein: ${r(c.m[1]*c.q)} g · Carbs: ${c.m[2]===null?'To be updated':`${r(c.m[2]*c.q)} g`} · Fat: ${r(c.m[3]*c.q)} g</small></div><div style="text-align:right"><b>₹${c.p*c.q}</b><div class="qty"><button type="button" aria-label="Decrease ${c.n} quantity" onclick="cc(${i},-1)">−</button>${c.q}<button type="button" aria-label="Increase ${c.n} quantity" onclick="cc(${i},1)">+</button></div></div></div>`).join(''):'<p>Your cart is empty. Pick something from the menu.</p>';
@@ -503,7 +506,7 @@ function upCart(){
  $('ctot').innerHTML=`<span>Total</span><span>₹${cart.reduce((a,c)=>a+c.p*c.q,0)}</span>`;
  $('ctn').innerHTML=cart.length?'<h5 style="margin-bottom:6px">Order nutrition</h5>'+nutHTML(t):'';
 }
-function cc(i,d){cart[i].q+=d;if(cart[i].q<1)cart.splice(i,1);upCart()}
+function cc(i,d){if(checkoutSubmitting)return;cart[i].q+=d;if(cart[i].q<1)cart.splice(i,1);upCart();clearCheckoutMessage()}
 function confess(choice){
  const replies=[
   "POP: Monday again? 😂 Let's make today the day!",
@@ -514,17 +517,119 @@ function confess(choice){
  reply.textContent=replies[choice];
  reply.hidden=false;
 }
-function placeOrder(){
- const v=id=>$(id).value.trim(),del=v('ot')=='Home delivery',ph=v('cph').replace(/\D/g,'');
- $('err').textContent='';
- if(!cart.length)return $('err').textContent='Add something to your cart first.';
- if(!v('cn'))return $('err').textContent='Please enter your name.';
- if(ph.length<10)return $('err').textContent='Enter a valid 10-digit mobile number.';
- if(del&&!v('ca'))return $('err').textContent='Please enter your delivery address.';
- const tot=cart.reduce((a,c)=>a+c.p*c.q,0);
- const msg=`*New order – POP (Power of Protein)*\n`+cart.map(c=>`• ${c.q} × ${c.n}${c.options.length?' ('+c.options.map(o=>o.group==='addons'?`Add-on: ${o.name} +₹${o.price} each`:o.name).join(', ')+')':''} – ₹${c.p*c.q}`).join('\n')+`\n*Total: ₹${tot}*\n\nName: ${v('cn')}\nMobile: ${ph}\nType: ${v('ot')}${del?'\nAddress: '+v('ca'):''}\nTime: ${v('ct')||'ASAP'}\nNotes: ${v('cnote')||'-'}`;
- window.open(`https://wa.me/${WA}?text=${encodeURIComponent(msg)}`,'_blank');
- cart=[];upCart();closeAll();toast('Order sent to WhatsApp ✓');
+function setCheckoutMessage(message,success=false){
+ const status=$('err');
+ if(checkoutUncertain&&message&&!message.includes('unconfirmed')){
+  message+=` An earlier order attempt is still unconfirmed. Contact POP before retrying or using WhatsApp.`;
+ }
+ status.textContent=message;
+ status.classList.toggle('success',success);
+}
+function setUncertainCheckoutMessage(message){
+ checkoutUncertain=true;
+ setCheckoutMessage(message);
+}
+function clearCheckoutMessage(){if(!checkoutUncertain)setCheckoutMessage('')}
+function checkoutDetails(){
+ const v=id=>$(id).value.trim(),delivery=v('ot')==='Home delivery',phone=v('cph').replace(/\D/g,'');
+ clearCheckoutMessage();
+ if(!cart.length){setCheckoutMessage('Add something to your cart first.');return null}
+ if(!v('cn')){setCheckoutMessage('Please enter your name.');return null}
+ if(phone.length<10||phone.length>15){setCheckoutMessage('Enter a valid mobile number with 10 to 15 digits.');return null}
+ if(delivery&&!v('ca')){setCheckoutMessage('Please enter your delivery address.');return null}
+ return{
+  name:v('cn'),
+  phone,
+  fulfillmentType:delivery?'delivery':'pickup',
+  address:delivery?v('ca'):'',
+  preferredTime:v('ct')||'ASAP',
+  notes:v('cnote')
+ };
+}
+function orderItemsPayload(){
+ return cart.map(item=>{
+  const options={addons:[]};
+  item.options.forEach(option=>{
+   if(option.group==='addons')options.addons.push(option.name);
+   else options[option.group]=option.name;
+  });
+  return{productId:item.productId,quantity:item.q,options};
+ });
+}
+async function placeOrder(){
+ if(checkoutSubmitting)return;
+ const details=checkoutDetails();
+ if(!details)return;
+ const apiButton=$('apiOrderButton'),whatsappButton=$('whatsappOrderButton');
+ const payload={
+  customer:{name:details.name,phone:details.phone},
+  fulfillment:{type:details.fulfillmentType,preferredTime:details.preferredTime},
+  notes:details.notes,
+  items:orderItemsPayload()
+ };
+ if(details.fulfillmentType==='delivery')payload.fulfillment.address=details.address;
+ const controller=new AbortController();
+ let requestTimedOut=false;
+ const timeoutId=setTimeout(()=>{
+  requestTimedOut=true;
+  controller.abort();
+ },30000);
+ checkoutSubmitting=true;
+ apiButton.disabled=true;
+ whatsappButton.disabled=true;
+ apiButton.textContent='Submitting order...';
+ try{
+  const response=await fetch('/api/orders',{
+   method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify(payload),
+   signal:controller.signal
+  });
+  const result=await response.json();
+  if(!response.ok){
+   if(response.status>=500){
+    setUncertainCheckoutMessage("The server returned an error, so the order status is uncertain. Your cart is unchanged.");
+   }else{
+    const reason=result&&typeof result.error==='string'?` ${result.error}`:'';
+    setCheckoutMessage(`Order was rejected.${reason} Your cart is unchanged.`);
+   }
+   return;
+  }
+  const order=result&&result.order;
+  if(!order||order.orderNumber===undefined||order.orderNumber===null){
+   setUncertainCheckoutMessage("The response did not confirm an order number. Your cart is unchanged.");
+   return;
+  }
+  cart=[];
+  upCart();
+  if(checkoutUncertain){
+   setCheckoutMessage(`Order #${order.orderNumber} was confirmed, but an earlier order attempt is still unconfirmed. Contact POP before retrying or using WhatsApp.`);
+  }else{
+   setCheckoutMessage(`Order #${order.orderNumber} placed successfully.`,true);
+  }
+ }catch{
+  setUncertainCheckoutMessage(requestTimedOut
+   ? "The request timed out. The order status is uncertain, and your cart is unchanged."
+   : "No response was received, so the order status is uncertain. Your cart is unchanged.");
+ }finally{
+  clearTimeout(timeoutId);
+  checkoutSubmitting=false;
+  apiButton.disabled=false;
+  whatsappButton.disabled=false;
+  apiButton.textContent='Place order';
+ }
+}
+function placeOrderOnWhatsApp(){
+ if(checkoutSubmitting)return;
+ const details=checkoutDetails();
+ if(!details)return;
+ if(checkoutUncertain&&!window.confirm("The previous online order attempt has an unknown status and may already have been placed. Contact POP before continuing. Proceed to WhatsApp anyway? This could create a duplicate order."))return;
+ const total=cart.reduce((sum,item)=>sum+item.p*item.q,0);
+ const message=`*New order – POP (Power of Protein)*\n`+cart.map(item=>`• ${item.q} × ${item.n}${item.options.length?' ('+item.options.map(option=>option.group==='addons'?`Add-on: ${option.name} +₹${option.price} each`:option.name).join(', ')+')':''} – ₹${item.p*item.q}`).join('\n')+`\n*Total: ₹${total}*\n\nName: ${details.name}\nMobile: ${details.phone}\nType: ${details.fulfillmentType==='delivery'?'Home delivery':'Pickup'}${details.fulfillmentType==='delivery'?'\nAddress: '+details.address:''}\nTime: ${details.preferredTime}\nNotes: ${details.notes||'-'}`;
+ const whatsappWindow=window.open(`https://wa.me/${WA}?text=${encodeURIComponent(message)}`,'_blank');
+ if(!whatsappWindow){setCheckoutMessage('WhatsApp could not be opened. Your cart is unchanged.');return}
+ closeAll();
+ toast('WhatsApp opened. Send the message there to place your order.');
 }
 function showP(id){$('ov').classList.add('open');$(id).classList.add('open')}
 function openCart(){upCart();showP('drawer')}
@@ -535,7 +640,10 @@ $('drawer').innerHTML=`<button class="x" onclick="closeAll()">✕</button><h3>Yo
 <label>Order type</label><select id="ot" onchange="$('cad').style.display=this.value=='Home delivery'?'block':'none'"><option>Pickup</option><option>Home delivery</option></select>
 <div id="cad" style="display:none"><label>Delivery address</label><textarea id="ca" rows="2"></textarea></div>
 <label>Preferred time</label><input id="ct" placeholder="e.g. 8:30 AM"><label>Notes (optional)</label><input id="cnote">
-<div class="err" id="err"></div><button class="btn pri" style="width:100%;justify-content:center" onclick="placeOrder()">Place order on WhatsApp</button>`;
+<div class="err" id="err" role="status" aria-live="polite"></div><div class="checkout-actions">
+<button type="button" class="btn pri" id="apiOrderButton" style="width:100%;justify-content:center" onclick="placeOrder()">Place order</button>
+<button type="button" class="btn" id="whatsappOrderButton" style="width:100%;justify-content:center" onclick="placeOrderOnWhatsApp()">Place order on WhatsApp</button>
+</div>`;
 drawMenu();upCart();
 
 const O=[

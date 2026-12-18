@@ -44,6 +44,18 @@ function mockResponse() {
   };
 }
 
+async function captureConsoleErrors(callback) {
+  const entries = [];
+  const originalError = console.error;
+  console.error = (...args) => entries.push(args);
+  try {
+    await callback();
+  } finally {
+    console.error = originalError;
+  }
+  return entries;
+}
+
 test("prices a valid guest order from the server catalogue", () => {
   const order = buildGuestOrder(validRequest());
   assert.equal(order.customerName, "Sam Customer");
@@ -177,7 +189,7 @@ test("POST endpoint calls the atomic RPC with server-calculated item values", as
       rpcCall = { name, args };
       return {
         data: [{
-          order_id: "order-uuid",
+          order_id: "00000000-0000-4000-8000-000000000001",
           order_number: "101",
           subtotal_paise: "28800",
           total_paise: "28800",
@@ -194,26 +206,233 @@ test("POST endpoint calls the atomic RPC with server-calculated item values", as
   assert.equal(rpcCall.name, "create_guest_order");
   assert.equal(rpcCall.args.p_customer_name, "Sam Customer");
   assert.equal(rpcCall.args.p_customer_phone, "919876543210");
+  assert.equal(rpcCall.args.p_items[0].product_id, "o3");
   assert.equal(rpcCall.args.p_items[0].unit_price_paise, 14400);
   assert.equal(rpcCall.args.p_items[0].quantity, 2);
   assert.equal(rpcCall.args.p_items[0].customisations.addons[0], "Honey");
   assert.equal(res.body.order.orderNumber, "101");
 });
 
-test("rejects bad input without calling Supabase", async () => {
-  let called = false;
+test("returns a generic 500 for a null RPC result", async () => {
+  const handler = createOrdersHandler(() => ({
+    async rpc() {
+      return null;
+    },
+  }));
+  const res = mockResponse();
+
+  await captureConsoleErrors(async () => {
+    await handler({ method: "POST", body: validRequest() }, res);
+  });
+
+  assert.equal(res.statusCode, 500);
+  assert.deepEqual(res.body, { error: "Order could not be created." });
+});
+
+test("rejects missing, null, and invalid fields in successful RPC data", async () => {
+  const validRow = {
+    order_id: "00000000-0000-4000-8000-000000000001",
+    order_number: "101",
+    subtotal_paise: "28800",
+    total_paise: "28800",
+  };
+  const invalidRows = [];
+
+  for (const field of Object.keys(validRow)) {
+    const missingField = { ...validRow };
+    delete missingField[field];
+    invalidRows.push(missingField);
+    invalidRows.push({ ...validRow, [field]: null });
+  }
+  invalidRows.push(
+    { ...validRow, order_id: "not-a-uuid" },
+    { ...validRow, order_number: "one" },
+    { ...validRow, subtotal_paise: "-1" },
+    { ...validRow, total_paise: "1.5" }
+  );
+
+  for (const row of invalidRows) {
+    const handler = createOrdersHandler(() => ({
+      async rpc() {
+        return { data: [row], error: null };
+      },
+    }));
+    const res = mockResponse();
+
+    await captureConsoleErrors(async () => {
+      await handler({ method: "POST", body: validRequest() }, res);
+    });
+
+    assert.equal(res.statusCode, 500);
+    assert.deepEqual(res.body, { error: "Order could not be created." });
+  }
+});
+
+test("returns a generic 500 for unexpected validation exceptions without logging input", async () => {
+  const sensitiveMarker = "CUSTOMER_DATA_MARKER";
+  const body = validRequest();
+  Object.defineProperty(body, "customer", {
+    get() {
+      throw new Error(sensitiveMarker);
+    },
+  });
+  let clientInitialized = false;
   const handler = createOrdersHandler(() => {
-    called = true;
+    clientInitialized = true;
+    return {};
+  });
+  const res = mockResponse();
+  const logs = await captureConsoleErrors(async () => {
+    await handler({ method: "POST", body }, res);
+  });
+
+  assert.equal(res.statusCode, 500);
+  assert.deepEqual(res.body, { error: "Order could not be created." });
+  assert.equal(clientInitialized, false);
+  assert.equal(JSON.stringify(logs).includes(sensitiveMarker), false);
+});
+
+test("rejects an empty item list before initializing the Supabase client", async () => {
+  let clientInitialized = false;
+  const handler = createOrdersHandler(() => {
+    clientInitialized = true;
     return {};
   });
   const res = mockResponse();
 
   await handler({
     method: "POST",
-    body: { ...validRequest(), items: [{ productId: "c1", quantity: 1 }] },
+    body: { ...validRequest(), items: [] },
   }, res);
 
   assert.equal(res.statusCode, 400);
+  assert.deepEqual(res.body, {
+    error: "At least one order item is required.",
+    code: "INVALID_ORDER",
+  });
+  assert.equal(clientInitialized, false);
+});
+
+test("returns a sanitized 400 when the request body getter reports a parser error", async () => {
+  const error = new Error("SENSITIVE_PARSER_DETAIL");
+  error.statusCode = 400;
+  const req = { method: "POST" };
+  Object.defineProperty(req, "body", {
+    get() {
+      throw error;
+    },
+  });
+  let clientInitialized = false;
+  const handler = createOrdersHandler(() => {
+    clientInitialized = true;
+    return {};
+  });
+  const res = mockResponse();
+
+  const logs = await captureConsoleErrors(async () => {
+    await handler(req, res);
+  });
+
+  assert.equal(res.statusCode, 400);
+  assert.deepEqual(res.body, { error: "Request body must be valid JSON." });
+  assert.equal(clientInitialized, false);
+  assert.deepEqual(logs, []);
+});
+
+test("returns a sanitized 500 for unexpected request body getter errors", async () => {
+  const sensitiveMarker = "SENSITIVE_BODY_ACCESS_DETAIL";
+  const req = { method: "POST" };
+  Object.defineProperty(req, "body", {
+    get() {
+      throw new Error(sensitiveMarker);
+    },
+  });
+  let clientInitialized = false;
+  const handler = createOrdersHandler(() => {
+    clientInitialized = true;
+    return {};
+  });
+  const res = mockResponse();
+
+  const logs = await captureConsoleErrors(async () => {
+    await handler(req, res);
+  });
+
+  assert.equal(res.statusCode, 500);
+  assert.deepEqual(res.body, { error: "Order could not be created." });
+  assert.equal(clientInitialized, false);
+  assert.equal(JSON.stringify(logs).includes(sensitiveMarker), false);
+});
+
+test("returns a generic 500 for unexpected client initialization exceptions without logging details", async () => {
+  const sensitiveMarker = "CREDENTIAL_MARKER";
+  const handler = createOrdersHandler(() => {
+    throw new Error(sensitiveMarker);
+  });
+  const res = mockResponse();
+  const logs = await captureConsoleErrors(async () => {
+    await handler({ method: "POST", body: validRequest() }, res);
+  });
+
+  assert.equal(res.statusCode, 500);
+  assert.deepEqual(res.body, { error: "Order could not be created." });
+  assert.equal(JSON.stringify(logs).includes(sensitiveMarker), false);
+});
+
+test("does not log database error messages", async () => {
+  const sensitiveMarker = "PERSONAL_DATA_MARKER";
+  const handler = createOrdersHandler(() => ({
+    async rpc() {
+      return {
+        data: null,
+        error: { code: "23514", message: sensitiveMarker },
+      };
+    },
+  }));
+  const res = mockResponse();
+  const logs = await captureConsoleErrors(async () => {
+    await handler({ method: "POST", body: validRequest() }, res);
+  });
+
+  assert.equal(res.statusCode, 500);
+  assert.equal(JSON.stringify(logs).includes(sensitiveMarker), false);
+});
+
+test("rejects unavailable products and customisations without calling Supabase", async () => {
+  let called = false;
+  const handler = createOrdersHandler(() => {
+    called = true;
+    return {};
+  });
+  const invalidRequests = [
+    ...["c1", "c2", "c3", "c4", "unknown"].map((productId) => ({
+      ...validRequest(),
+      items: [{ productId, quantity: 1 }],
+    })),
+    {
+      ...validRequest(),
+      items: [{ productId: "b1", quantity: 1, options: { addons: ["Unknown"] } }],
+    },
+    {
+      ...validRequest(),
+      items: [{ productId: "b1", quantity: 1, options: { spread: "Peanut Butter" } }],
+    },
+    {
+      ...validRequest(),
+      items: [{ productId: "o3", quantity: 1, options: { spread: "Almond Butter" } }],
+    },
+    {
+      ...validRequest(),
+      items: [{ productId: "o3", quantity: 1, options: { sweetener: "Maple Syrup" } }],
+    },
+  ];
+
+  for (const body of invalidRequests) {
+    const res = mockResponse();
+    await handler({ method: "POST", body }, res);
+    assert.equal(res.statusCode, 400);
+  }
+
   assert.equal(called, false);
 });
 
