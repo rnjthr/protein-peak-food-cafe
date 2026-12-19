@@ -1,6 +1,8 @@
 import { createClient } from "@supabase/supabase-js";
 import {
   PASSWORD_CHANGE_RESULT_MESSAGES,
+  checkAdminAccess,
+  createAdminAccessGate,
   createAdminAuth,
   initialRecoveryState,
   parseRecoveryFlag,
@@ -16,7 +18,10 @@ const RECOVERY_FLAG_KEY = "pop-admin-password-recovery";
 const RESET_COOLDOWN_MS = 60000;
 const AUTH_URL_PARAMS = ["code", "error", "error_code", "error_description", "type"];
 
-const SIGNED_IN_MESSAGE = "Signed in. Admin authorization is not implemented in this step.";
+const CHECKING_ACCESS_MESSAGE = "Checking admin access…";
+const ACCESS_DENIED_MESSAGE = "This account does not have admin access. You have been signed out.";
+const ACCESS_EXPIRED_MESSAGE = "Your session has expired. Please sign in again.";
+const ACCESS_UNAVAILABLE_MESSAGE = "Could not confirm admin access right now. Try again, or sign out.";
 const SESSION_RESTORE_ERROR = "Could not restore your session. Please sign in again.";
 const CHECKING_LINK_MESSAGE = "Checking your reset link…";
 const RECOVERY_PROMPT = "Choose a new password for your admin account.";
@@ -44,6 +49,9 @@ const newPasswordInput = document.querySelector("#new-password");
 const confirmPasswordInput = document.querySelector("#confirm-password");
 const resetSubmitButton = document.querySelector("#reset-submit");
 const resetCancelButton = document.querySelector("#reset-cancel");
+const accessErrorPanel = document.querySelector("#access-error-panel");
+const accessRetryButton = document.querySelector("#access-retry");
+const accessLogoutButton = document.querySelector("#access-logout");
 
 let currentPanel = "login";
 
@@ -53,19 +61,11 @@ function showPanel(name) {
   signedInPanel.hidden = name !== "signed-in";
   forgotPanel.hidden = name !== "forgot";
   resetPanel.hidden = name !== "reset";
+  accessErrorPanel.hidden = name !== "access-error";
 }
 
 function showError(message) {
   statusMessage.textContent = message;
-}
-
-function renderSession(session) {
-  if (session) {
-    showPanel("signed-in");
-    showError(SIGNED_IN_MESSAGE);
-  } else if (currentPanel !== "forgot") {
-    showPanel("login");
-  }
 }
 
 function readStoredRecoveryUserId() {
@@ -140,6 +140,62 @@ if (!__SUPABASE_URL__ || !__SUPABASE_PUBLISHABLE_KEY__) {
   let resetCooldownTimer = null;
   let updatingPassword = false;
 
+  // Admin role gate. A session alone never shows the signed-in panel: the
+  // server must confirm admin access first (GET /api/admin/session), and again
+  // after every token refresh. This only decides what the page shows; every
+  // admin API endpoint checks again itself.
+  function signedInText(user) {
+    return user && user.email ? `Signed in as ${user.email}.` : "Signed in.";
+  }
+
+  const accessGate = createAdminAccessGate({
+    checkAccess: (options) => checkAdminAccess({ ...options, fetchImpl: window.fetch.bind(window) }),
+    // Sign out in this browser only; other sessions are left alone.
+    signOutLocal: () => adminAuth.signOutLocal(),
+    view: {
+      showChecking() {
+        showPanel("checking");
+        showError(CHECKING_ACCESS_MESSAGE);
+      },
+      showGranted(user, message) {
+        showPanel("signed-in");
+        showError(message || signedInText(user));
+      },
+      showDenied() {
+        showPanel("login");
+        showError(ACCESS_DENIED_MESSAGE);
+      },
+      showExpired() {
+        showPanel("login");
+        showError(ACCESS_EXPIRED_MESSAGE);
+      },
+      showUnavailable(message) {
+        showPanel("access-error");
+        showError(message ? `${ACCESS_UNAVAILABLE_MESSAGE} ${message}` : ACCESS_UNAVAILABLE_MESSAGE);
+      },
+      showSignedOut() {
+        // Keeps the current message (for example "no admin access").
+        if (currentPanel !== "forgot") showPanel("login");
+      },
+    },
+  });
+
+  function renderSession(session, options) {
+    return accessGate.render(session, options);
+  }
+
+  async function renderCurrentSession(message) {
+    let session;
+    try {
+      session = await adminAuth.getSession();
+    } catch {
+      renderSession(null);
+      showError(SESSION_RESTORE_ERROR);
+      return;
+    }
+    renderSession(session, { message });
+  }
+
   forgotButton.hidden = !RECOVERY_ENABLED;
   if (recovery.phase === "awaiting-callback" || recovery.phase === "awaiting-restore") {
     // Render nothing session-related until the recovery state is resolved.
@@ -191,20 +247,11 @@ if (!__SUPABASE_URL__ || !__SUPABASE_PUBLISHABLE_KEY__) {
             .finally(() => dispatch({ type: "rejection-finished" }));
           break;
         case "render-session":
-          renderSession(action.session);
+          renderSession(action.session, { event: action.event });
           break;
-        case "render-current": {
-          let session;
-          try {
-            session = await adminAuth.getSession();
-          } catch {
-            renderSession(null);
-            showError(SESSION_RESTORE_ERROR);
-            break;
-          }
-          renderSession(session);
+        case "render-current":
+          await renderCurrentSession();
           break;
-        }
         case "check-restore": {
           let session = null;
           try {
@@ -251,8 +298,8 @@ if (!__SUPABASE_URL__ || !__SUPABASE_PUBLISHABLE_KEY__) {
     }
   });
 
-  logoutButton.addEventListener("click", async () => {
-    logoutButton.disabled = true;
+  async function handleSignOut(button) {
+    button.disabled = true;
     showError("");
     try {
       await adminAuth.signOut();
@@ -261,8 +308,14 @@ if (!__SUPABASE_URL__ || !__SUPABASE_PUBLISHABLE_KEY__) {
     } catch {
       showError("Sign-out failed. Please try again.");
     } finally {
-      logoutButton.disabled = false;
+      button.disabled = false;
     }
+  }
+
+  logoutButton.addEventListener("click", () => handleSignOut(logoutButton));
+  accessLogoutButton.addEventListener("click", () => handleSignOut(accessLogoutButton));
+  accessRetryButton.addEventListener("click", () => {
+    enqueueUi(() => renderCurrentSession());
   });
 
   forgotButton.addEventListener("click", () => {
@@ -336,9 +389,14 @@ if (!__SUPABASE_URL__ || !__SUPABASE_PUBLISHABLE_KEY__) {
     dispatch({ type: "leave-recovery" });
     const outcome = await adminAuth.endSessionsAfterPasswordChange();
     passwordInput.value = "";
-    enqueueUi(() => {
-      showPanel(outcome === "still-signed-in" ? "signed-in" : "login");
-      showError(PASSWORD_CHANGE_RESULT_MESSAGES[outcome]);
+    enqueueUi(async () => {
+      if (outcome === "still-signed-in") {
+        // Still signed in: show the signed-in panel only if admin access is confirmed.
+        await renderCurrentSession(PASSWORD_CHANGE_RESULT_MESSAGES[outcome]);
+      } else {
+        showPanel("login");
+        showError(PASSWORD_CHANGE_RESULT_MESSAGES[outcome]);
+      }
     });
     updatingPassword = false;
     resetSubmitButton.disabled = false;
@@ -351,13 +409,12 @@ if (!__SUPABASE_URL__ || !__SUPABASE_PUBLISHABLE_KEY__) {
     resetCancelButton.disabled = true;
     const cleared = await adminAuth.cancelRecoverySession();
     resetCancelButton.disabled = false;
-    enqueueUi(() => {
+    enqueueUi(async () => {
       if (cleared) {
         showPanel("login");
         showError("");
       } else {
-        showPanel("signed-in");
-        showError(CANCEL_INCOMPLETE_MESSAGE);
+        await renderCurrentSession(CANCEL_INCOMPLETE_MESSAGE);
       }
     });
   });

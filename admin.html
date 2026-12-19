@@ -102,8 +102,13 @@
       <button id="reset-cancel" class="secondary" type="button">Cancel</button>
     </section>
     <section id="signed-in-panel" hidden>
-      <p>You are signed in.</p>
+      <p>You are signed in as an administrator.</p>
       <button id="logout-button" type="button">Sign out</button>
+    </section>
+    <section id="access-error-panel" hidden>
+      <p>We could not confirm that this account has admin access.</p>
+      <button id="access-retry" type="button">Try again</button>
+      <button id="access-logout" class="secondary" type="button">Sign out</button>
     </section>
     <p id="status-message" role="status" aria-live="polite"></p>
   </main>

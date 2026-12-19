@@ -191,7 +191,8 @@ export function reduceRecoveryState(state, input) {
         break;
       }
       if (state.phase === "normal") {
-        actions.push({ type: "render-session", session });
+        // The event lets the admin gate re-check access on TOKEN_REFRESHED.
+        actions.push({ type: "render-session", session, event: input.event });
       } else if (state.phase === "recovery") {
         const userId = userIdOf(session);
         if (!userId) {
@@ -279,6 +280,177 @@ export function reduceRecoveryState(state, input) {
   }
 
   return { state: next, actions };
+}
+
+// Result of asking the server whether the signed-in user is an administrator.
+// The server decides; the browser only uses the answer to choose what to show.
+export const ADMIN_ACCESS = Object.freeze({
+  GRANTED: "granted",
+  DENIED: "denied",
+  UNAUTHENTICATED: "unauthenticated",
+  UNAVAILABLE: "unavailable",
+});
+
+export const ADMIN_SESSION_PATH = "/api/admin/session";
+const ADMIN_ACCESS_TIMEOUT_MS = 10000;
+
+// Calls GET /api/admin/session with the user's access token. Resolves to
+// { status } (an ADMIN_ACCESS value) and, when granted, { user: { id, email } }.
+// Never rejects. Any unexpected answer is treated as "unavailable", never as
+// granted, and a response for a different user than expected is rejected.
+export async function checkAdminAccess({
+  accessToken,
+  expectedUserId,
+  fetchImpl,
+  timeoutMs = ADMIN_ACCESS_TIMEOUT_MS,
+  signal,
+} = {}) {
+  if (typeof accessToken !== "string" || accessToken.length === 0) {
+    return { status: ADMIN_ACCESS.UNAUTHENTICATED };
+  }
+  if (typeof fetchImpl !== "function" || (signal && signal.aborted)) {
+    return { status: ADMIN_ACCESS.UNAVAILABLE };
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  // A caller can cancel a check that a newer one has replaced.
+  const abortFromCaller = () => controller.abort();
+  if (signal) signal.addEventListener("abort", abortFromCaller, { once: true });
+  try {
+    const response = await fetchImpl(ADMIN_SESSION_PATH, {
+      method: "GET",
+      headers: {
+        Accept: "application/json",
+        Authorization: `Bearer ${accessToken}`,
+      },
+      cache: "no-store",
+      credentials: "same-origin",
+      signal: controller.signal,
+    });
+
+    if (response.status === 401) return { status: ADMIN_ACCESS.UNAUTHENTICATED };
+    if (response.status === 403) return { status: ADMIN_ACCESS.DENIED };
+    if (response.status !== 200) return { status: ADMIN_ACCESS.UNAVAILABLE };
+
+    const body = await response.json();
+    const user = body && body.user;
+    if (
+      !body
+      || body.ok !== true
+      || !user
+      || typeof user.id !== "string"
+      || user.id.length === 0
+      || (expectedUserId !== undefined && user.id !== expectedUserId)
+    ) {
+      return { status: ADMIN_ACCESS.UNAVAILABLE };
+    }
+    return {
+      status: ADMIN_ACCESS.GRANTED,
+      user: { id: user.id, email: typeof user.email === "string" ? user.email : null },
+    };
+  } catch {
+    return { status: ADMIN_ACCESS.UNAVAILABLE };
+  } finally {
+    clearTimeout(timer);
+    if (signal) signal.removeEventListener("abort", abortFromCaller);
+  }
+}
+
+// Decides when to ask the server about admin access and what the page shows.
+// The authorized state exists only after a successful server check for the
+// current user, and it is checked again whenever the token is refreshed.
+//
+// checkAccess({ accessToken, expectedUserId, signal }) resolves to a
+// checkAdminAccess() result. signOutLocal() ends the session in this browser.
+// view: { showChecking(), showGranted(user, message), showDenied(),
+//         showExpired(), showUnavailable(message), showSignedOut() }.
+//
+// render(session, { event, message }) returns a promise that settles once the
+// page reflects this session (immediately when no request is needed).
+export function createAdminAccessGate({ checkAccess, signOutLocal, view }) {
+  let generation = 0;
+  let verifiedUser = null;
+  let pending = null; // { userId, accessToken, message, controller, promise }
+
+  function apply(result, message) {
+    switch (result && result.status) {
+      case ADMIN_ACCESS.GRANTED:
+        verifiedUser = result.user;
+        view.showGranted(result.user, message);
+        break;
+      case ADMIN_ACCESS.DENIED:
+        view.showDenied();
+        Promise.resolve().then(signOutLocal).catch(() => {});
+        break;
+      case ADMIN_ACCESS.UNAUTHENTICATED:
+        view.showExpired();
+        Promise.resolve().then(signOutLocal).catch(() => {});
+        break;
+      default:
+        // Fail closed but keep the session, so the user can retry.
+        view.showUnavailable(message);
+        break;
+    }
+  }
+
+  function render(session, { event, message } = {}) {
+    const userId = session && session.user && session.user.id;
+    const accessToken = session && session.access_token;
+
+    if (!session) {
+      generation += 1;
+      if (pending) pending.controller.abort();
+      pending = null;
+      verifiedUser = null;
+      view.showSignedOut();
+      return Promise.resolve();
+    }
+
+    // The same check is already running: wait for it instead of starting another.
+    if (pending && pending.userId === userId && pending.accessToken === accessToken) {
+      if (message) pending.message = message;
+      return pending.promise;
+    }
+
+    const confirmed = verifiedUser && verifiedUser.id === userId;
+    if (confirmed && event !== "TOKEN_REFRESHED") {
+      view.showGranted(verifiedUser, message);
+      return Promise.resolve();
+    }
+
+    // New user, unconfirmed user or refreshed token: ask the server again.
+    // Any older check is cancelled and its answer will be ignored.
+    generation += 1;
+    const checkGeneration = generation;
+    if (pending) pending.controller.abort();
+    verifiedUser = null;
+    view.showChecking();
+
+    const controller = new AbortController();
+    const check = {
+      userId,
+      accessToken,
+      message,
+      controller,
+      promise: null,
+    };
+    check.promise = Promise.resolve()
+      .then(() => checkAccess({ accessToken, expectedUserId: userId, signal: controller.signal }))
+      .catch(() => ({ status: ADMIN_ACCESS.UNAVAILABLE }))
+      .then((result) => {
+        if (checkGeneration !== generation) return; // stale: a newer render won
+        pending = null;
+        apply(result, check.message);
+      });
+    pending = check;
+    return check.promise;
+  }
+
+  return {
+    render,
+    isAuthorized: () => verifiedUser !== null,
+  };
 }
 
 export function createAdminAuth(auth) {
