@@ -3,8 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>POP – Power of Protein | Eat Smart · Feel Great</title>
-<meta name="description" content="POP – Power of Protein serves fresh, protein-packed meals with customisable options. Eat Smart · Feel Great.">
+<title>POP Power of Protein | Eat Smart · Feel Great</title>
+<meta name="description" content="POP Power of Protein serves fresh, protein-packed meals with customisable options. Eat Smart · Feel Great.">
+<meta name="application-name" content="POP Power of Protein">
+<meta name="apple-mobile-web-app-title" content="POP">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="POP Power of Protein">
+<meta property="og:title" content="POP Power of Protein | Eat Smart · Feel Great">
+<meta property="og:description" content="POP Power of Protein serves fresh, protein-packed meals with customisable options. Eat Smart · Feel Great.">
+<meta property="og:url" content="https://powerofprotein.vercel.app/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="POP Power of Protein | Eat Smart · Feel Great">
+<meta name="twitter:description" content="POP Power of Protein serves fresh, protein-packed meals with customisable options. Eat Smart · Feel Great.">
 <meta name="theme-color" content="#244C36">
 <link rel="canonical" href="https://powerofprotein.vercel.app/">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -285,7 +295,7 @@ footer nav{all:unset;display:flex;gap:18px;font-weight:700}
 <body>
 <nav>
  <div class="wrap nav">
-  <a class="logo" href="#"><img src="./public/pop-logo.png" alt="POP – Power of Protein"></a>
+  <a class="logo" href="#"><img src="./pop-logo.png" alt="POP Power of Protein"></a>
   <div class="links" id="links">
    <a href="#about">The lore</a><a href="#menu">Menu</a><a href="#outlets">Outlets</a><a href="#bulk">Bulk orders</a><a href="#commercial">Commercial</a><a href="#contact">DM us</a>
   </div>
@@ -310,7 +320,7 @@ footer nav{all:unset;display:flex;gap:18px;font-weight:700}
    </div>
   </div>
   <div class="badge-art">
-   <div class="disc"><img src="./public/pop-logo.png" alt="POP – Power of Protein"></div>
+   <div class="disc"><img src="./pop-logo.png" alt="POP Power of Protein"></div>
    <span class="sticker s1">🌯 Crave Better</span>
    <span class="sticker s2">💸 Your cravings have a new crush</span>
    <span class="sticker s3">🔥 Hot body. Cool bowls</span>
@@ -328,7 +338,7 @@ footer nav{all:unset;display:flex;gap:18px;font-weight:700}
   <div>
    <span class="eyebrow">✦ The lore</span>
    <h2>Meet your new food <em>obsession.</em></h2>
-   <p>POP – Power of Protein is all about making healthy eating exciting. We serve freshly prepared, protein-packed meals made with natural ingredients, bold flavors and a whole lot of love.
+   <p>POP Power of Protein is all about making healthy eating exciting. We serve freshly prepared, protein-packed meals made with natural ingredients, bold flavors and a whole lot of love.
 
 From customizable bowls to delicious everyday bites, we're here to prove that eating healthy can be tasty, fun and affordable.
 
@@ -425,13 +435,15 @@ Eat better. Crave more. Love every bite.</p>
 
 <footer>
  <div class="wrap">
-  <div>© POP – Power of Protein · Eat Smart · Feel Great · Bengaluru, India<br>POP is all about making nutritious eating delicious, accessible and exciting. All rights reserved.</div>
+  <div>© POP Power of Protein · Eat Smart · Feel Great · Bengaluru, India<br>POP is all about making nutritious eating delicious, accessible and exciting. All rights reserved.</div>
   <nav><a href="#menu">Menu</a><a href="#outlets">Outlets</a><a href="#bulk">Bulk orders</a></nav>
  </div>
 </footer>
 
 <script>
-const WA="919999999999"; // TODO: your WhatsApp number with country code
+// POP business WhatsApp number (temporary: 9019762771 with country code 91).
+// This is the only place the number is set; replace it here when the permanent number is ready.
+const WA="919019762771";
 /* option = [name, +price, kcal, protein, carbs, fat] */
 const G={
  base:{n:"Choose your oats",t:"one",o:[["Rolled oats",0,150,5,27,3],["Overnight oats",10,160,6,28,3],["Steel-cut oats",20,170,6,30,3]]},
@@ -625,7 +637,7 @@ function placeOrderOnWhatsApp(){
  if(!details)return;
  if(checkoutUncertain&&!window.confirm("The previous online order attempt has an unknown status and may already have been placed. Contact POP before continuing. Proceed to WhatsApp anyway? This could create a duplicate order."))return;
  const total=cart.reduce((sum,item)=>sum+item.p*item.q,0);
- const message=`*New order – POP (Power of Protein)*\n`+cart.map(item=>`• ${item.q} × ${item.n}${item.options.length?' ('+item.options.map(option=>option.group==='addons'?`Add-on: ${option.name} +₹${option.price} each`:option.name).join(', ')+')':''} – ₹${item.p*item.q}`).join('\n')+`\n*Total: ₹${total}*\n\nName: ${details.name}\nMobile: ${details.phone}\nType: ${details.fulfillmentType==='delivery'?'Home delivery':'Pickup'}${details.fulfillmentType==='delivery'?'\nAddress: '+details.address:''}\nTime: ${details.preferredTime}\nNotes: ${details.notes||'-'}`;
+ const message=`*New order – POP Power of Protein*\n`+cart.map(item=>`• ${item.q} × ${item.n}${item.options.length?' ('+item.options.map(option=>option.group==='addons'?`Add-on: ${option.name} +₹${option.price} each`:option.name).join(', ')+')':''} – ₹${item.p*item.q}`).join('\n')+`\n*Total: ₹${total}*\n\nName: ${details.name}\nMobile: ${details.phone}\nType: ${details.fulfillmentType==='delivery'?'Home delivery':'Pickup'}${details.fulfillmentType==='delivery'?'\nAddress: '+details.address:''}\nTime: ${details.preferredTime}\nNotes: ${details.notes||'-'}`;
  const whatsappWindow=window.open(`https://wa.me/${WA}?text=${encodeURIComponent(message)}`,'_blank');
  if(!whatsappWindow){setCheckoutMessage('WhatsApp could not be opened. Your cart is unchanged.');return}
  closeAll();
@@ -654,7 +666,7 @@ const O=[
 document.getElementById('outs').innerHTML=O.map(([g,l])=>`<div class="group"><h3>${g}</h3><span>${l.length} outlet${l.length>1?'s':''}</span></div><div class="grid">`+l.map(([n,r,a,t,s,m])=>`<div class="card out"><h4>${n}</h4><div class="rate">★ ${r.split(' · ')[0]} · ${r.split(' · ')[1]} Google reviews</div><dl><dt>Address</dt><dd>${a}</dd><dt>Timings</dt><dd>${t}</dd><dt>Services</dt><dd>${s}</dd></dl><a class="go" href="${m||'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent('POP - '+n)}">Get directions →</a></div>`).join('')+`</div>`).join('');
 
 const F=[
-["What is POP – Power of Protein?","POP is all about making healthy eating exciting! Think delicious, protein-packed food, fresh ingredients and flavors that'll keep you coming back for more."],
+["What is POP Power of Protein?","POP is all about making healthy eating exciting! Think delicious, protein-packed food, fresh ingredients and flavors that'll keep you coming back for more."],
 ["Who founded POP?","POP was founded to make high-protein food delicious, accessible and exciting."],
 // ["Do you offer franchises?","No. POP outlets are owned and operated by us. We don't sell franchises."],
 ["How do I place a large office order?","For bulk-order enquiries, visit our Electronic City outlet with the number of people, items, date, time and delivery location."],

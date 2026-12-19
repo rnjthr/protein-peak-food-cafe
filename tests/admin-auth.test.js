@@ -121,7 +121,7 @@ function testWithAuthModule(name, callback) {
 }
 
 const VALID_PASSWORD = "correct-horse-battery";
-const PREVIEW_ORIGIN = "https://protein-peak-food-cafe-abc123-ranjith-002a.vercel.app";
+const PREVIEW_ORIGIN = "https://pop-power-of-protein-abc123xyz-ranjith-002a.vercel.app";
 
 testWithAdminAuth("passes the auth event name to auth-state listeners", async (createAdminAuth) => {
   let listener;

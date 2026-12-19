@@ -1,5 +1,6 @@
 {
-  "name": "protein-peak-food-cafe",
+  "name": "pop-power-of-protein",
+  "description": "POP Power of Protein website and ordering backend",
   "private": true,
   "scripts": {
     "build": "node scripts/build.js",
