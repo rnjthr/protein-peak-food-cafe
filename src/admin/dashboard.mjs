@@ -1,82 +1,103 @@
 // The read-only admin dashboard shown after the server confirms admin access.
-// Sections are independent modules; add a section by adding it to SECTIONS.
+//
+// One section is visible at a time. A section is created and loaded the first
+// time it is opened, then kept (hidden) so its filters and page survive
+// switching away and back. Opening an order detail is an overlay and does not
+// change the active section. Add a section by adding it to SECTION_FACTORIES
+// and giving it a sidebar button with the same data-section value.
 import { createCustomersSection } from "./customers-section.mjs";
 import { createOrderDetail } from "./order-detail.mjs";
 import { createOrdersSection } from "./orders-section.mjs";
 import { createOverviewSection } from "./overview-section.mjs";
 import { createPaymentsSection } from "./payments-section.mjs";
 
-const SECTIONS = [
-  createOverviewSection,
-  createOrdersSection,
-  createCustomersSection,
-  createPaymentsSection,
-];
+export const SECTION_FACTORIES = Object.freeze({
+  overview: createOverviewSection,
+  orders: createOrdersSection,
+  customers: createCustomersSection,
+  payments: createPaymentsSection,
+});
+
+export const DEFAULT_SECTION = "overview";
 
 // root: element the sections render into; nav: element with
 // <button data-section="..."> children; userLabel: element for the email.
 export function createDashboard({ root, nav, userLabel, api }) {
   let userId = null;
-  let sections = null;
+  let mounted = false;
   let detail = null;
-  let activeId = "overview";
-  const loaded = new Set();
+  let activeId = DEFAULT_SECTION;
+  const sections = new Map();
 
   const navButtons = [...nav.querySelectorAll("button[data-section]")];
   for (const button of navButtons) {
-    button.addEventListener("click", () => activate(button.dataset.section));
+    button.addEventListener("click", () => {
+      navigate(button.dataset.section, { focus: true });
+    });
   }
 
-  function mount() {
-    detail = createOrderDetail({ api, host: root });
-    const context = { api, openOrder: (id) => detail.open(id) };
-    sections = new Map(SECTIONS.map((create) => {
-      const section = create(context);
-      section.element.hidden = true;
-      root.append(section.element);
-      return [section.id, section];
-    }));
+  const context = {
+    api,
+    openOrder: (orderId) => detail && detail.open(orderId),
+    navigate: (sectionId) => navigate(sectionId, { focus: true }),
+  };
+
+  function section(id) {
+    if (!sections.has(id)) {
+      const created = SECTION_FACTORIES[id](context);
+      created.element.hidden = true;
+      created.element.dataset.sectionId = id;
+      root.appendChild(created.element);
+      sections.set(id, created);
+      created.load();
+    }
+    return sections.get(id);
   }
 
-  function activate(id) {
-    if (!sections || !sections.has(id)) return;
+  function navigate(id, { focus = false } = {}) {
+    if (!mounted || !Object.hasOwn(SECTION_FACTORIES, id)) return;
     activeId = id;
-    for (const [sectionId, section] of sections) section.element.hidden = sectionId !== id;
+    const current = section(id);
+    for (const [sectionId, other] of sections) other.element.hidden = sectionId !== id;
     for (const button of navButtons) {
       if (button.dataset.section === id) button.setAttribute("aria-current", "page");
       else button.removeAttribute("aria-current");
     }
-    if (!loaded.has(id)) {
-      loaded.add(id);
-      sections.get(id).load();
-    }
+    if (focus && current.focus) current.focus();
   }
 
   // Removes every piece of customer data from the page.
   function destroy() {
     if (detail) detail.close();
-    if (sections) for (const section of sections.values()) section.reset();
+    for (const created of sections.values()) created.reset();
+    sections.clear();
     root.replaceChildren();
     userLabel.textContent = "";
-    sections = null;
+    userLabel.title = "";
+    for (const button of navButtons) button.removeAttribute("aria-current");
     detail = null;
+    mounted = false;
     userId = null;
-    activeId = "overview";
-    loaded.clear();
+    activeId = DEFAULT_SECTION;
   }
 
   return {
     // Called each time admin access is confirmed. The same user keeps the
-    // current view (for example after a token refresh); a different user gets
-    // a fresh dashboard with no data from the previous one.
+    // current section and its state (for example after a token refresh); a
+    // different user gets a fresh dashboard with no data from the previous one.
     show(user) {
-      if (sections && user && user.id === userId) return;
+      if (mounted && user && user.id === userId) return;
       destroy();
       userId = user ? user.id : null;
       userLabel.textContent = (user && user.email) || "Administrator";
-      mount();
-      activate(activeId);
+      // The label may be truncated with an ellipsis; expose the full value on hover.
+      userLabel.title = userLabel.textContent;
+      detail = createOrderDetail({ api, host: root });
+      mounted = true;
+      navigate(DEFAULT_SECTION);
     },
+    navigate: (id) => navigate(id, { focus: true }),
+    activeSection: () => (mounted ? activeId : null),
     destroy,
   };
 }

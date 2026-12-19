@@ -1,14 +1,18 @@
+// Orders: search, status and date filters, table and pagination.
+// Uses GET /api/admin/orders. Select an order to open its detail.
 import {
   badge,
-  clear,
   dataTable,
   emptyState,
   errorState,
+  filterToolbar,
+  fill,
   h,
   inputField,
   loadingState,
+  notice,
+  pageHeader,
   pager,
-  sectionHeader,
   selectField,
 } from "./dom.mjs";
 import {
@@ -23,89 +27,88 @@ import {
 } from "./format.mjs";
 
 const PAGE_SIZE = 20;
+const EMPTY_FILTERS = Object.freeze({ q: "", status: "", from: "", to: "" });
 
 export function createOrdersSection({ api, openOrder }) {
-  const element = h("section", { class: "dash-section", "aria-labelledby": "orders-title" });
-  const filters = { q: "", status: "", from: "", to: "" };
+  let filters = { ...EMPTY_FILTERS };
   let page = 1;
   let requestId = 0;
 
-  const form = h("form", { class: "filters", role: "search", onsubmit: (event) => {
-    event.preventDefault();
-    const data = new FormData(form);
-    for (const key of Object.keys(filters)) filters[key] = String(data.get(key) || "").trim();
-    page = 1;
-    load();
-  } },
-  inputField("Search", "q", { placeholder: "Order #, phone or name", maxlength: 50 }),
-  selectField("Status", "status", [["", "All statuses"], ...Object.entries(ORDER_STATUS_LABELS)], ""),
-  inputField("From", "from", { type: "date" }),
-  inputField("To", "to", { type: "date" }),
-  h("div", { class: "filter-actions" },
-    h("button", { type: "submit", class: "btn", text: "Apply" }),
-    h("button", { type: "button", class: "btn btn-secondary", text: "Clear", onclick: () => {
-      form.reset();
-      for (const key of Object.keys(filters)) filters[key] = "";
+  const header = pageHeader({
+    id: "orders-title",
+    title: "Orders",
+    subtitle: "All orders, newest first. Select an order to see its details.",
+    onRefresh: () => load(),
+  });
+  const toolbar = filterToolbar({
+    fields: [
+      inputField("Search", "q", { placeholder: "Order #, phone or name", maxlength: 50, className: "field-search" }),
+      selectField("Status", "status", [["", "All statuses"], ...Object.entries(ORDER_STATUS_LABELS)], ""),
+      inputField("From", "from", { type: "date" }),
+      inputField("To", "to", { type: "date" }),
+    ],
+    onApply: (values) => {
+      filters = { ...EMPTY_FILTERS, ...values };
       page = 1;
       load();
-    } })));
-
-  const results = h("div", { class: "section-body", "aria-live": "polite" });
-  element.append(sectionHeader("Orders", "Newest first · read-only", () => load()), form, results);
-  element.querySelector("h2").id = "orders-title";
-
-  function orderButton(order) {
-    return h("button", {
-      type: "button",
-      class: "link-button",
-      onclick: () => openOrder(order.id),
-      "aria-label": `View order ${order.order_number}`,
-      text: `#${order.order_number}`,
-    });
-  }
-
-  function render(data) {
-    if (data.orders.length === 0) {
-      const filtered = Object.values(filters).some(Boolean);
-      clear(results).append(emptyState(
-        filtered ? "No orders match these filters." : "No orders yet.",
-        filtered ? "Try clearing the filters or choosing other dates." : "New orders will appear here."
-      ));
-      if (data.total > 0) results.append(pager({ ...data, noun: "orders", onChange: goTo }));
-      return;
-    }
-    const table = dataTable([
-      { label: "Order", cell: orderButton },
-      { label: "Customer", cell: (o) => o.customer_name || MISSING },
-      { label: "Phone", cell: (o) => o.customer_phone || MISSING },
-      { label: "Items", class: "col-wide", cell: (o) => itemsSummary(o.items) ?? "Not available" },
-      { label: "Qty", class: "col-number", cell: (o) => String(totalQuantity(o.items) ?? MISSING) },
-      { label: "Total", class: "col-number", cell: (o) => formatRupees(o.total_paise) },
-      { label: "Type", cell: (o) => label(FULFILLMENT_LABELS, o.fulfillment_type) },
-      { label: "Preferred time", cell: (o) => o.preferred_time || MISSING },
-      { label: "Status", cell: (o) => badge("order", o.order_status, label(ORDER_STATUS_LABELS, o.order_status)) },
-      { label: "Created", cell: (o) => formatDateTime(o.created_at) },
-    ], data.orders, { caption: "Orders" });
-    clear(results).append(
-      data.itemsComplete ? null : h("p", { class: "notice notice-warning", text: "Items are too many to list on this page. Open an order to see its items." }),
-      table,
-      pager({ ...data, noun: "orders", onChange: goTo }),
-    );
-  }
+    },
+    onClear: () => {
+      filters = { ...EMPTY_FILTERS };
+      page = 1;
+      load();
+    },
+  });
+  const body = h("div", { class: "panel-body panel-body-flush", "aria-live": "polite" });
+  const footer = h("footer", { class: "panel-footer" });
+  const element = h("section", { class: "dash-section", "aria-labelledby": "orders-title" },
+    header.element,
+    h("div", { class: "panel" }, toolbar, body, footer));
 
   function goTo(nextPage) {
     page = nextPage;
     load();
   }
 
+  function render(data) {
+    header.setMeta(`${data.total} ${data.total === 1 ? "order" : "orders"}`);
+    if (data.orders.length === 0) {
+      const filtered = Object.values(filters).some(Boolean);
+      fill(body, emptyState(
+        filtered ? "No orders match these filters." : "No orders yet.",
+        filtered ? "Try clearing the filters or choosing other dates." : "New orders will appear here."
+      ));
+      fill(footer, data.total > 0 ? pager({ ...data, noun: "orders", onChange: goTo }) : null);
+      return;
+    }
+    fill(body,
+      data.itemsComplete ? null : notice("This page has too many items to list. Open an order to see its items.", "warning"),
+      dataTable([
+        { label: "Order", cell: (o) => h("button", { type: "button", class: "link-button", onclick: () => openOrder(o.id), "aria-label": `View order ${o.order_number}`, text: `#${o.order_number}` }) },
+        { label: "Customer", cell: (o) => o.customer_name || MISSING },
+        { label: "Phone", class: "col-nowrap", cell: (o) => o.customer_phone || MISSING },
+        { label: "Items", class: "col-wide", cell: (o) => itemsSummary(o.items) || MISSING },
+        { label: "Qty", class: "col-number", cell: (o) => String(totalQuantity(o.items) ?? MISSING) },
+        { label: "Total", class: "col-number", cell: (o) => formatRupees(o.total_paise) },
+        { label: "Type", cell: (o) => label(FULFILLMENT_LABELS, o.fulfillment_type) },
+        { label: "Preferred time", cell: (o) => o.preferred_time || MISSING },
+        { label: "Status", cell: (o) => badge("order", o.order_status, label(ORDER_STATUS_LABELS, o.order_status)) },
+        { label: "Created", class: "col-nowrap", cell: (o) => formatDateTime(o.created_at) },
+      ], data.orders, { caption: "Orders", onRowClick: (o) => openOrder(o.id) }));
+    fill(footer, pager({ ...data, noun: "orders", onChange: goTo }));
+  }
+
   async function load() {
     const current = ++requestId;
-    clear(results).append(loadingState("Loading orders…"));
+    header.setMeta("Loading…");
+    fill(body, loadingState("Loading orders…"));
+    fill(footer);
     try {
       const data = await api.get("/api/admin/orders", { ...filters, page, pageSize: PAGE_SIZE });
       if (current === requestId) render(data);
     } catch (error) {
-      if (current === requestId) clear(results).append(errorState(error.message, load));
+      if (current !== requestId) return;
+      header.setMeta("");
+      fill(body, errorState(error.message, load));
     }
   }
 
@@ -113,12 +116,14 @@ export function createOrdersSection({ api, openOrder }) {
     id: "orders",
     element,
     load,
+    focus: () => header.heading.focus(),
     reset() {
       requestId += 1;
-      form.reset();
-      for (const key of Object.keys(filters)) filters[key] = "";
+      toolbar.reset();
+      filters = { ...EMPTY_FILTERS };
       page = 1;
-      clear(results);
+      fill(body);
+      fill(footer);
     },
   };
 }

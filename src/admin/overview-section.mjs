@@ -1,67 +1,152 @@
-import { badge, clear, errorState, h, loadingState, notice, sectionHeader } from "./dom.mjs";
-import { MISSING, ORDER_STATUS_LABELS, formatLongDate, formatRupees, formatTime } from "./format.mjs";
+// Overview: today's summary, status counts and the five latest orders.
+// Uses GET /api/admin/overview and GET /api/admin/orders (first page of 5).
+import {
+  badge,
+  dataTable,
+  emptyState,
+  errorState,
+  fill,
+  h,
+  loadingState,
+  notice,
+  pageHeader,
+} from "./dom.mjs";
+import {
+  MISSING,
+  ORDER_STATUS_LABELS,
+  formatDateTime,
+  formatLongDate,
+  formatRupees,
+  formatTime,
+  itemsSummary,
+  label,
+} from "./format.mjs";
 
 const STATUSES = Object.keys(ORDER_STATUS_LABELS);
-
-function card(title, value, caption, tone) {
-  return h("article", { class: `stat-card${tone ? ` stat-card-${tone}` : ""}` },
-    h("h3", { class: "stat-title", text: title }),
-    h("p", { class: "stat-value", text: value }),
-    caption ? h("p", { class: "stat-caption", text: caption }) : null);
-}
+const RECENT_ORDER_COUNT = 5;
 
 function count(value) {
   return Number.isSafeInteger(value) ? String(value) : MISSING;
 }
 
-export function createOverviewSection({ api }) {
-  const element = h("section", { class: "dash-section", "aria-labelledby": "overview-title" });
+function statCard({ title, value, caption, tone }) {
+  return h("article", { class: `stat-card stat-card-${tone}` },
+    h("p", { class: "stat-title", text: title }),
+    h("p", { class: "stat-value", text: value }),
+    h("p", { class: "stat-caption", text: caption }));
+}
+
+export function createOverviewSection({ api, openOrder, navigate }) {
+  const header = pageHeader({
+    id: "overview-title",
+    title: "Overview",
+    subtitle: "Today in India time",
+    onRefresh: () => load(),
+  });
+  const cards = h("div", { class: "stat-grid", "aria-live": "polite" });
+  const statusBody = h("div", { class: "panel-body" });
+  const recentBody = h("div", { class: "panel-body panel-body-flush" });
+
+  const element = h("section", { class: "dash-section", "aria-labelledby": "overview-title" },
+    header.element,
+    cards,
+    h("div", { class: "overview-grid" },
+      h("section", { class: "panel", "aria-labelledby": "overview-status-title" },
+        h("header", { class: "panel-header" },
+          h("h3", { id: "overview-status-title", class: "panel-title", text: "Today's orders by status" })),
+        statusBody),
+      h("section", { class: "panel", "aria-labelledby": "overview-recent-title" },
+        h("header", { class: "panel-header" },
+          h("h3", { id: "overview-recent-title", class: "panel-title", text: "Recent orders" }),
+          h("button", {
+            type: "button",
+            class: "btn btn-ghost btn-small view-all-orders",
+            onclick: () => navigate("orders"),
+            text: "View all orders",
+          })),
+        recentBody)));
+
   let requestId = 0;
 
-  function render(data) {
+  function renderSummary(data) {
     const { today, allDates } = data;
-    const valueText = today.orderValueComplete ? formatRupees(today.orderValuePaise) : "Not available";
-    clear(element).append(
-      sectionHeader("Overview", `${formatLongDate(data.asOf)} · India time · updated ${formatTime(data.asOf)}`, load),
-      h("div", { class: "stat-grid" },
-        card("Today's orders", count(today.orderCount), "Placed today, all statuses"),
-        card("Pending", count(allDates.statusCounts.pending), "Waiting to be confirmed · all dates", "pending"),
-        card("Preparing", count(allDates.statusCounts.preparing), "In the kitchen · all dates", "preparing"),
-        card("Completed today", count(today.statusCounts && today.statusCounts.completed), "Finished orders placed today", "completed"),
-        card("Order value today", valueText, "Excludes cancelled orders. Not payments received.", "value")),
-      today.limitation ? notice(today.limitation, "warning") : null,
-      notice(today.orderValueNote),
-      today.statusCounts
-        ? h("div", { class: "status-breakdown" },
-          h("h3", { text: "Today by status" }),
-          h("ul", { class: "status-list" }, STATUSES.map((status) =>
-            h("li", null, badge("order", status, ORDER_STATUS_LABELS[status]), h("strong", { text: count(today.statusCounts[status]) })))))
-        : null,
-    );
-    element.querySelector("h2").id = "overview-title";
+    header.setSubtitle(`${formatLongDate(data.asOf)} · India time`);
+    header.setMeta(`Updated ${formatTime(data.asOf)}`);
+    fill(cards,
+      statCard({ title: "Today's orders", value: count(today.orderCount), caption: "Placed today, any status", tone: "neutral" }),
+      statCard({ title: "Pending orders", value: count(allDates.statusCounts.pending), caption: "Awaiting confirmation · all dates", tone: "pending" }),
+      statCard({ title: "Preparing orders", value: count(allDates.statusCounts.preparing), caption: "In the kitchen · all dates", tone: "preparing" }),
+      statCard({ title: "Completed today", value: count(today.statusCounts && today.statusCounts.completed), caption: "Placed and completed today", tone: "completed" }),
+      statCard({
+        title: "Order value today",
+        value: today.orderValueComplete ? formatRupees(today.orderValuePaise) : "Not available",
+        caption: "Excludes cancelled · not payments received",
+        tone: "value",
+      }));
+    // Only a real limitation from the server is shown; nothing when it is null.
+    if (typeof today.limitation === "string" && today.limitation !== "") {
+      cards.appendChild(notice(today.limitation, "warning"));
+    }
+
+    if (!today.statusCounts) {
+      fill(statusBody, notice("Status counts are not available.", "warning"));
+      return;
+    }
+    fill(statusBody, h("ul", { class: "status-summary" }, STATUSES.map((status) =>
+      h("li", { class: "status-summary-row" },
+        badge("order", status, ORDER_STATUS_LABELS[status]),
+        h("strong", { class: "status-summary-count", text: count(today.statusCounts[status]) })))));
+  }
+
+  function renderRecent(data) {
+    if (data.orders.length === 0) {
+      fill(recentBody, emptyState("No orders yet.", "The latest orders will appear here."));
+      return;
+    }
+    fill(recentBody, dataTable([
+      { label: "Order", cell: (o) => h("button", { type: "button", class: "link-button", onclick: () => openOrder(o.id), "aria-label": `View order ${o.order_number}`, text: `#${o.order_number}` }) },
+      { label: "Customer", cell: (o) => o.customer_name || MISSING },
+      { label: "Items", class: "col-wide", cell: (o) => itemsSummary(o.items) || MISSING },
+      { label: "Amount", class: "col-number", cell: (o) => formatRupees(o.total_paise) },
+      { label: "Status", cell: (o) => badge("order", o.order_status, label(ORDER_STATUS_LABELS, o.order_status)) },
+      { label: "Created", cell: (o) => formatDateTime(o.created_at) },
+    ], data.orders, { caption: "Recent orders", onRowClick: (o) => openOrder(o.id) }));
   }
 
   async function load() {
     const current = ++requestId;
-    clear(element).append(sectionHeader("Overview", null, null), loadingState("Loading overview…"));
-    element.querySelector("h2").id = "overview-title";
-    try {
-      const data = await api.get("/api/admin/overview");
-      if (current === requestId) render(data);
-    } catch (error) {
-      if (current !== requestId) return;
-      clear(element).append(sectionHeader("Overview", null, null), errorState(error.message, load));
-      element.querySelector("h2").id = "overview-title";
+    header.setMeta("Loading…");
+    fill(cards, loadingState("Loading summary…"));
+    fill(statusBody, loadingState("Loading…"));
+    fill(recentBody, loadingState("Loading recent orders…"));
+
+    const [summary, recent] = await Promise.allSettled([
+      api.get("/api/admin/overview"),
+      api.get("/api/admin/orders", { page: 1, pageSize: RECENT_ORDER_COUNT }),
+    ]);
+    if (current !== requestId) return;
+
+    if (summary.status === "fulfilled") {
+      renderSummary(summary.value);
+    } else {
+      header.setMeta("");
+      fill(cards, errorState(summary.reason.message, load));
+      fill(statusBody, emptyState("Not available", "The summary could not be loaded."));
     }
+    if (recent.status === "fulfilled") renderRecent(recent.value);
+    else fill(recentBody, errorState(recent.reason.message, load));
   }
 
   return {
     id: "overview",
     element,
     load,
+    focus: () => header.heading.focus(),
     reset() {
       requestId += 1;
-      clear(element);
+      fill(cards);
+      fill(statusBody);
+      fill(recentBody);
     },
   };
 }

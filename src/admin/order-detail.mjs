@@ -1,4 +1,4 @@
-import { badge, clear, dataTable, errorState, h, loadingState, notice } from "./dom.mjs";
+import { append, badge, dataTable, errorState, fill, h, loadingState, notice } from "./dom.mjs";
 import {
   FULFILLMENT_LABELS,
   MISSING,
@@ -28,13 +28,13 @@ export function createOrderDetail({ api, host }) {
       title,
       h("button", { type: "button", class: "btn btn-secondary", text: "Close", onclick: () => dialog.close() })),
     body);
-  host.append(dialog);
+  append(host, dialog);
 
   let requestId = 0;
   let returnFocus = null;
   dialog.addEventListener("close", () => {
     requestId += 1;
-    clear(body);
+    fill(body);
     if (returnFocus && typeof returnFocus.focus === "function") returnFocus.focus();
     returnFocus = null;
   });
@@ -53,7 +53,7 @@ export function createOrderDetail({ api, host }) {
   function render(order) {
     title.textContent = `Order #${order.order_number}`;
     const delivery = order.fulfillment_type === "delivery";
-    clear(body).append(
+    fill(body,
       h("div", { class: "dialog-status" },
         badge("order", order.order_status, label(ORDER_STATUS_LABELS, order.order_status)),
         h("span", { class: "muted", text: `Placed ${formatDateTime(order.created_at)}` })),
@@ -104,12 +104,12 @@ export function createOrderDetail({ api, host }) {
   async function load(orderId) {
     const current = ++requestId;
     title.textContent = "Order";
-    clear(body).append(loadingState("Loading order…"));
+    fill(body, loadingState("Loading order…"));
     try {
       const data = await api.get(`/api/admin/orders/${encodeURIComponent(orderId)}`);
       if (current === requestId) render(data.order);
     } catch (error) {
-      if (current === requestId) clear(body).append(errorState(error.message, () => load(orderId)));
+      if (current === requestId) fill(body, errorState(error.message, () => load(orderId)));
     }
   }
 

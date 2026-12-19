@@ -1,49 +1,57 @@
+// Customers derived from orders, grouped by the phone number exactly as
+// stored. Uses GET /api/admin/customers.
 import {
-  clear,
   dataTable,
   emptyState,
   errorState,
+  filterToolbar,
+  fill,
   h,
   inputField,
   loadingState,
   notice,
+  pageHeader,
   pager,
-  sectionHeader,
 } from "./dom.mjs";
 import { MISSING, formatDateTime, formatRupees } from "./format.mjs";
 
 const PAGE_SIZE = 20;
 
 export function createCustomersSection({ api, openOrder }) {
-  const element = h("section", { class: "dash-section", "aria-labelledby": "customers-title" });
   let search = "";
   let page = 1;
   let requestId = 0;
 
-  const form = h("form", { class: "filters", role: "search", onsubmit: (event) => {
-    event.preventDefault();
-    search = String(new FormData(form).get("q") || "").trim();
-    page = 1;
-    load();
-  } },
-  inputField("Search", "q", { placeholder: "Name or phone", maxlength: 50 }),
-  h("div", { class: "filter-actions" },
-    h("button", { type: "submit", class: "btn", text: "Search" }),
-    h("button", { type: "button", class: "btn btn-secondary", text: "Clear", onclick: () => {
-      form.reset();
+  const header = pageHeader({
+    id: "customers-title",
+    title: "Customers",
+    subtitle: "Built from orders and grouped by phone number exactly as stored. Numbers written differently are listed separately.",
+    onRefresh: () => load(),
+  });
+  const toolbar = filterToolbar({
+    fields: [inputField("Search", "q", { placeholder: "Name or phone", maxlength: 50, className: "field-search" })],
+    applyText: "Search",
+    onApply: (values) => {
+      search = values.q || "";
+      page = 1;
+      load();
+    },
+    onClear: () => {
       search = "";
       page = 1;
       load();
-    } })));
-
-  const results = h("div", { class: "section-body", "aria-live": "polite" });
-  element.append(sectionHeader("Customers", "From orders · grouped by phone number as stored", () => load()), form, results);
-  element.querySelector("h2").id = "customers-title";
+    },
+  });
+  const body = h("div", { class: "panel-body panel-body-flush", "aria-live": "polite" });
+  const footer = h("footer", { class: "panel-footer" });
+  const element = h("section", { class: "dash-section", "aria-labelledby": "customers-title" },
+    header.element,
+    h("div", { class: "panel" }, toolbar, body, footer));
 
   function customerCell(customer) {
     return h("div", { class: "cell-stack" },
       h("strong", { text: customer.name || MISSING }),
-      customer.otherNames.length ? h("span", { class: "muted", text: `Also: ${customer.otherNames.join(", ")}` }) : null,
+      customer.otherNames.length ? h("span", { class: "muted small", text: `Also: ${customer.otherNames.join(", ")}` }) : null,
       customer.linkedAccount ? h("span", { class: "tag", text: "Has account" }) : null);
   }
 
@@ -56,44 +64,53 @@ export function createCustomersSection({ api, openOrder }) {
         "aria-label": `View order ${order.order_number}`,
         text: `#${order.order_number}`,
       })),
-      customer.moreOrderCount > 0 ? h("span", { class: "muted", text: `+${customer.moreOrderCount} more` }) : null);
+      customer.moreOrderCount > 0 ? h("span", { class: "muted small", text: `+${customer.moreOrderCount} more` }) : null);
   }
 
   function render(data) {
-    clear(results);
     if (!data.complete) {
-      results.append(notice(data.limitation, "warning"));
+      header.setMeta("");
+      fill(body, notice(data.limitation, "warning"));
+      fill(footer);
       return;
     }
-    results.append(notice(data.grouping.note));
+    header.setMeta(`${data.total} ${data.total === 1 ? "customer" : "customers"}`);
     if (data.customers.length === 0) {
-      results.append(emptyState(
+      fill(body, emptyState(
         search ? "No customers match this search." : "No customers yet.",
         search ? "Try another name or phone number." : "Customers appear after their first order."
       ));
+      fill(footer, data.total > 0 ? pager({ ...data, noun: "customers", onChange: goTo }) : null);
       return;
     }
-    results.append(
-      dataTable([
-        { label: "Customer", cell: customerCell },
-        { label: "Phone", cell: (c) => (c.hasPhone ? c.phone : "No phone number") },
-        { label: "Orders", class: "col-number", cell: (c) => (c.cancelledOrderCount ? `${c.orderCount} (${c.cancelledOrderCount} cancelled)` : String(c.orderCount)) },
-        { label: "Latest order", cell: (c) => formatDateTime(c.latestOrderAt) },
-        { label: "Order value", class: "col-number", cell: (c) => formatRupees(c.orderValuePaise) },
-        { label: "Related orders", class: "col-wide", cell: relatedOrders },
-      ], data.customers, { caption: "Customers" }),
-      pager({ ...data, noun: "customers", onChange: (next) => { page = next; load(); } }),
-    );
+    fill(body, dataTable([
+      { label: "Customer", cell: customerCell },
+      { label: "Phone", class: "col-nowrap", cell: (c) => (c.hasPhone ? c.phone : "No phone number") },
+      { label: "Orders", class: "col-number", cell: (c) => (c.cancelledOrderCount ? `${c.orderCount} (${c.cancelledOrderCount} cancelled)` : String(c.orderCount)) },
+      { label: "Order value", class: "col-number", cell: (c) => formatRupees(c.orderValuePaise) },
+      { label: "Latest order", class: "col-nowrap", cell: (c) => formatDateTime(c.latestOrderAt) },
+      { label: "Related orders", class: "col-wide", cell: relatedOrders },
+    ], data.customers, { caption: "Customers" }));
+    fill(footer, pager({ ...data, noun: "customers", onChange: goTo }));
+  }
+
+  function goTo(nextPage) {
+    page = nextPage;
+    load();
   }
 
   async function load() {
     const current = ++requestId;
-    clear(results).append(loadingState("Loading customers…"));
+    header.setMeta("Loading…");
+    fill(body, loadingState("Loading customers…"));
+    fill(footer);
     try {
       const data = await api.get("/api/admin/customers", { q: search, page, pageSize: PAGE_SIZE });
       if (current === requestId) render(data);
     } catch (error) {
-      if (current === requestId) clear(results).append(errorState(error.message, load));
+      if (current !== requestId) return;
+      header.setMeta("");
+      fill(body, errorState(error.message, load));
     }
   }
 
@@ -101,12 +118,14 @@ export function createCustomersSection({ api, openOrder }) {
     id: "customers",
     element,
     load,
+    focus: () => header.heading.focus(),
     reset() {
       requestId += 1;
-      form.reset();
+      toolbar.reset();
       search = "";
       page = 1;
-      clear(results);
+      fill(body);
+      fill(footer);
     },
   };
 }
