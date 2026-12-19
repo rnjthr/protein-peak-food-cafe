@@ -366,8 +366,10 @@ export async function checkAdminAccess({
 // view: { showChecking(), showGranted(user, message), showDenied(),
 //         showExpired(), showUnavailable(message), showSignedOut() }.
 //
-// render(session, { event, message }) returns a promise that settles once the
-// page reflects this session (immediately when no request is needed).
+// render(session, { event, message, recheck }) returns a promise that settles
+// once the page reflects this session (immediately when no request is
+// needed). recheck: true asks the server again even for a confirmed user, for
+// example after an admin API request was refused.
 export function createAdminAccessGate({ checkAccess, signOutLocal, view }) {
   let generation = 0;
   let verifiedUser = null;
@@ -394,7 +396,7 @@ export function createAdminAccessGate({ checkAccess, signOutLocal, view }) {
     }
   }
 
-  function render(session, { event, message } = {}) {
+  function render(session, { event, message, recheck = false } = {}) {
     const userId = session && session.user && session.user.id;
     const accessToken = session && session.access_token;
 
@@ -414,7 +416,7 @@ export function createAdminAccessGate({ checkAccess, signOutLocal, view }) {
     }
 
     const confirmed = verifiedUser && verifiedUser.id === userId;
-    if (confirmed && event !== "TOKEN_REFRESHED") {
+    if (confirmed && event !== "TOKEN_REFRESHED" && !recheck) {
       view.showGranted(verifiedUser, message);
       return Promise.resolve();
     }

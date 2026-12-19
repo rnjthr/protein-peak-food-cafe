@@ -11,6 +11,8 @@ import {
   serializeRecoveryFlag,
   validateNewPassword,
 } from "./admin-auth.mjs";
+import { createAdminApi } from "./admin/api-client.mjs";
+import { createDashboard } from "./admin/dashboard.mjs";
 
 // Set at build time: true for Preview/Development builds, false for Production.
 const RECOVERY_ENABLED = __PASSWORD_RECOVERY_ENABLED__ === true;
@@ -52,6 +54,9 @@ const resetCancelButton = document.querySelector("#reset-cancel");
 const accessErrorPanel = document.querySelector("#access-error-panel");
 const accessRetryButton = document.querySelector("#access-retry");
 const accessLogoutButton = document.querySelector("#access-logout");
+const dashboardContent = document.querySelector("#dashboard-content");
+const dashboardNav = document.querySelector("#dashboard-nav");
+const dashboardUser = document.querySelector("#dashboard-user");
 
 let currentPanel = "login";
 
@@ -62,6 +67,8 @@ function showPanel(name) {
   forgotPanel.hidden = name !== "forgot";
   resetPanel.hidden = name !== "reset";
   accessErrorPanel.hidden = name !== "access-error";
+  // The full-width dashboard layout applies only while the signed-in panel shows.
+  document.body.classList.toggle("dashboard-mode", name === "signed-in");
 }
 
 function showError(message) {
@@ -144,9 +151,22 @@ if (!__SUPABASE_URL__ || !__SUPABASE_PUBLISHABLE_KEY__) {
   // server must confirm admin access first (GET /api/admin/session), and again
   // after every token refresh. This only decides what the page shows; every
   // admin API endpoint checks again itself.
-  function signedInText(user) {
-    return user && user.email ? `Signed in as ${user.email}.` : "Signed in.";
-  }
+  // Read-only dashboard. Its API requests carry the current access token; a
+  // refused request (401/403) makes the gate ask the server again.
+  const adminApi = createAdminApi({
+    getAccessToken: async () => {
+      const session = await adminAuth.getSession();
+      return session ? session.access_token : null;
+    },
+    fetchImpl: window.fetch.bind(window),
+    onAuthFailure: () => enqueueUi(() => renderCurrentSession(undefined, { recheck: true })),
+  });
+  const dashboard = createDashboard({
+    root: dashboardContent,
+    nav: dashboardNav,
+    userLabel: dashboardUser,
+    api: adminApi,
+  });
 
   const accessGate = createAdminAccessGate({
     checkAccess: (options) => checkAdminAccess({ ...options, fetchImpl: window.fetch.bind(window) }),
@@ -159,13 +179,16 @@ if (!__SUPABASE_URL__ || !__SUPABASE_PUBLISHABLE_KEY__) {
       },
       showGranted(user, message) {
         showPanel("signed-in");
-        showError(message || signedInText(user));
+        showError(message || "");
+        dashboard.show(user);
       },
       showDenied() {
+        dashboard.destroy();
         showPanel("login");
         showError(ACCESS_DENIED_MESSAGE);
       },
       showExpired() {
+        dashboard.destroy();
         showPanel("login");
         showError(ACCESS_EXPIRED_MESSAGE);
       },
@@ -174,6 +197,8 @@ if (!__SUPABASE_URL__ || !__SUPABASE_PUBLISHABLE_KEY__) {
         showError(message ? `${ACCESS_UNAVAILABLE_MESSAGE} ${message}` : ACCESS_UNAVAILABLE_MESSAGE);
       },
       showSignedOut() {
+        // Removes all order and customer data from the page.
+        dashboard.destroy();
         // Keeps the current message (for example "no admin access").
         if (currentPanel !== "forgot") showPanel("login");
       },
@@ -184,7 +209,7 @@ if (!__SUPABASE_URL__ || !__SUPABASE_PUBLISHABLE_KEY__) {
     return accessGate.render(session, options);
   }
 
-  async function renderCurrentSession(message) {
+  async function renderCurrentSession(message, options = {}) {
     let session;
     try {
       session = await adminAuth.getSession();
@@ -193,7 +218,7 @@ if (!__SUPABASE_URL__ || !__SUPABASE_PUBLISHABLE_KEY__) {
       showError(SESSION_RESTORE_ERROR);
       return;
     }
-    renderSession(session, { message });
+    renderSession(session, { ...options, message });
   }
 
   forgotButton.hidden = !RECOVERY_ENABLED;

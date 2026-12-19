@@ -64,6 +64,148 @@
     }
     .hint { margin: .35rem 0 0; font-size: .9rem; }
     #status-message { min-height: 1.5em; }
+
+    /* ---- Dashboard (shown only after the server confirms admin access) ---- */
+    body.dashboard-mode { display: block; padding: 0; background: #f6f2ea; }
+    body.dashboard-mode main {
+      width: 100%; min-height: 100vh; padding: 0; border: 0; border-radius: 0;
+      box-shadow: none; background: transparent; display: flex; flex-direction: column;
+    }
+    body.dashboard-mode main > h1 { display: none; }
+    body.dashboard-mode #status-message {
+      order: -1; margin: 0; padding: .6rem 1.25rem; background: #fff7e0;
+      border-bottom: 1px solid #ecd9a6; color: #5a4300;
+    }
+    body.dashboard-mode #status-message:empty { display: none; }
+    .dashboard:not([hidden]) { display: grid; grid-template-columns: 15rem 1fr; flex: 1; min-height: 100vh; }
+    .dash-sidebar {
+      display: flex; flex-direction: column; gap: 1.5rem; padding: 1.25rem 1rem;
+      background: #244c36; color: #fff; position: sticky; top: 0; height: 100vh; box-sizing: border-box;
+    }
+    .dash-brand { display: flex; align-items: center; gap: .75rem; }
+    .dash-brand img { border-radius: 50%; background: #fff; object-fit: contain; }
+    .dash-brand strong { display: block; font-size: 1.05rem; }
+    .dash-brand span { font-size: .8rem; opacity: .8; }
+    .dash-nav { display: flex; flex-direction: column; gap: .25rem; }
+    .dash-nav button {
+      width: 100%; min-height: 2.5rem; margin: 0; padding: .55rem .8rem; text-align: left;
+      border-radius: .5rem; background: transparent; color: #e8f0eb; font-weight: 600;
+    }
+    .dash-nav button:hover { background: rgba(255, 255, 255, .1); }
+    .dash-nav button[aria-current="page"] { background: #f3e9d7; color: #244c36; }
+    .dash-account { margin-top: auto; display: flex; flex-direction: column; gap: .2rem; }
+    .dash-account .muted { color: #cfe0d5; }
+    .dash-user { font-weight: 600; word-break: break-all; }
+    .dash-account button.secondary { border-color: #f3e9d7; color: #f3e9d7; margin-top: .6rem; }
+    .dash-content { padding: 1.5rem clamp(1rem, 3vw, 2.25rem); min-width: 0; color: #1f2d25; }
+    .dash-section { display: flex; flex-direction: column; gap: 1rem; }
+    .section-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+    .section-header h2 { margin: 0; font-size: 1.5rem; color: #244c36; }
+    .section-subtitle { margin: .2rem 0 0; color: #5d6b63; font-size: .92rem; }
+    .dash-content button, .dash-content input, .dash-content select, .order-dialog button {
+      width: auto; min-height: 2.4rem; margin: 0; font: inherit;
+    }
+    .btn { padding: .5rem 1rem; border: 2px solid #244c36; border-radius: .5rem; background: #244c36; color: #fff; font-weight: 700; cursor: pointer; }
+    .btn-secondary { background: #fff; color: #244c36; }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .link-button {
+      padding: .2rem .35rem; border: 0; background: none; color: #1d5fa8; font-weight: 700;
+      text-decoration: underline; cursor: pointer;
+    }
+    .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .9rem; }
+    .stat-card { padding: 1rem 1.1rem; background: #fff; border: 1px solid #e3ddd0; border-left: 5px solid #244c36; border-radius: .75rem; }
+    .stat-card-pending { border-left-color: #c98a00; }
+    .stat-card-preparing { border-left-color: #7b4fc9; }
+    .stat-card-completed { border-left-color: #2e7d4f; }
+    .stat-card-value { border-left-color: #1d5fa8; }
+    .stat-title { margin: 0; font-size: .85rem; font-weight: 600; color: #5d6b63; }
+    .stat-value { margin: .35rem 0 .2rem; font-size: 1.75rem; font-weight: 800; color: #1f2d25; }
+    .stat-caption { margin: 0; font-size: .78rem; color: #6d7a72; }
+    .status-breakdown h3 { margin: 0 0 .5rem; font-size: 1rem; }
+    .status-list { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin: 0; padding: 0; list-style: none; }
+    .status-list li { display: flex; align-items: center; gap: .4rem; }
+    .filters {
+      display: flex; flex-wrap: wrap; align-items: flex-end; gap: .75rem; padding: .9rem;
+      background: #fff; border: 1px solid #e3ddd0; border-radius: .75rem;
+    }
+    .field { display: flex; flex-direction: column; gap: .25rem; margin: 0; font-size: .85rem; font-weight: 600; }
+    .field input, .field select { padding: .45rem .6rem; border: 1px solid #b9b2a3; border-radius: .45rem; background: #fff; }
+    .field input[name="q"] { min-width: 14rem; }
+    .filter-actions { display: flex; gap: .5rem; }
+    .table-wrap { overflow-x: auto; background: #fff; border: 1px solid #e3ddd0; border-radius: .75rem; }
+    .data-table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+    .data-table th {
+      position: sticky; top: 0; padding: .65rem .75rem; background: #f3e9d7; color: #244c36;
+      text-align: left; font-size: .78rem; text-transform: uppercase; letter-spacing: .03em; white-space: nowrap;
+    }
+    .data-table td { padding: .65rem .75rem; border-top: 1px solid #eee7da; vertical-align: top; }
+    .data-table tbody tr:hover { background: #fbf8f2; }
+    .col-number { text-align: right; white-space: nowrap; }
+    .col-wide { min-width: 14rem; }
+    .cell-stack { display: flex; flex-direction: column; gap: .15rem; }
+    .muted { color: #6d7a72; }
+    .small { font-size: .82rem; }
+    .tag { align-self: flex-start; padding: .05rem .45rem; border-radius: .35rem; background: #e6f0ea; color: #244c36; font-size: .75rem; font-weight: 700; }
+    .chip-row { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
+    .chip { padding: .15rem .55rem; border: 1px solid #b9cbbf; border-radius: 999px; background: #f2f7f3; color: #244c36; font-weight: 700; cursor: pointer; min-height: 1.9rem !important; }
+    .plain-list { margin: 0; padding-left: 1.1rem; }
+    .badge { display: inline-block; padding: .18rem .6rem; border-radius: 999px; font-size: .78rem; font-weight: 700; white-space: nowrap; border: 1px solid transparent; }
+    .badge-order-pending { background: #fff3cd; color: #7a5300; border-color: #f0d68a; }
+    .badge-order-confirmed { background: #dcebfb; color: #134a85; border-color: #a9cbef; }
+    .badge-order-preparing { background: #ece3fb; color: #4f2a96; border-color: #cbb6f0; }
+    .badge-order-ready { background: #d6f3ef; color: #0d5c52; border-color: #9fdcd3; }
+    .badge-order-completed { background: #dcf2e3; color: #1d5e37; border-color: #a7d8b7; }
+    .badge-order-cancelled { background: #f1f1f1; color: #5b5b5b; border-color: #d0d0d0; text-decoration: line-through; }
+    .badge-payment-pending { background: #fff3cd; color: #7a5300; border-color: #f0d68a; }
+    .badge-payment-paid { background: #dcf2e3; color: #1d5e37; border-color: #a7d8b7; }
+    .badge-payment-failed { background: #fde2e1; color: #8f1d17; border-color: #f2b1ad; }
+    .badge-payment-refunded { background: #f1f1f1; color: #5b5b5b; border-color: #d0d0d0; }
+    .badge-payment-cash_due { background: #ffe8d6; color: #8a4200; border-color: #f4c39d; }
+    .state { display: flex; flex-direction: column; align-items: center; gap: .6rem; padding: 2rem 1rem; text-align: center; background: #fff; border: 1px dashed #d6cfbf; border-radius: .75rem; }
+    .state-loading { flex-direction: row; justify-content: center; color: #5d6b63; }
+    .state-error { border-style: solid; border-color: #f2b1ad; background: #fff7f6; color: #8f1d17; }
+    .state-error p, .state-empty p { margin: 0; }
+    .state-title { font-weight: 700; }
+    .state-detail { color: #6d7a72; }
+    .spinner { width: 1.1rem; height: 1.1rem; border: 3px solid #d7e4dc; border-top-color: #244c36; border-radius: 50%; animation: spin .8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } }
+    .notice { margin: 0; padding: .65rem .9rem; border-radius: .6rem; background: #eef4f0; color: #2f4a3a; font-size: .88rem; }
+    .notice-warning { background: #fff4e0; color: #6b4500; }
+    .pager { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
+    .pager-status { color: #5d6b63; font-size: .9rem; }
+    .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .order-dialog { width: min(52rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); padding: 0; border: 0; border-radius: 1rem; box-shadow: 0 20px 60px rgba(0, 0, 0, .25); color: #1f2d25; }
+    .order-dialog::backdrop { background: rgba(20, 35, 27, .55); }
+    .dialog-header { position: sticky; top: 0; display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1rem 1.25rem; background: #fff; border-bottom: 1px solid #eee7da; }
+    .dialog-header h2 { margin: 0; color: #244c36; }
+    .dialog-body { display: flex; flex-direction: column; gap: 1.1rem; padding: 1.1rem 1.25rem 1.4rem; }
+    .dialog-body h3 { margin: 0 0 .5rem; font-size: 1rem; color: #244c36; }
+    .dialog-body h4 { margin: .8rem 0 .35rem; font-size: .9rem; }
+    .dialog-status { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
+    .detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1rem; }
+    .detail-list { display: grid; grid-template-columns: max-content 1fr; gap: .35rem 1rem; margin: .5rem 0 0; }
+    .detail-list dt { color: #6d7a72; font-weight: 600; }
+    .detail-list dd { margin: 0; word-break: break-word; white-space: pre-line; }
+    :focus-visible { outline: 3px solid #e0a100; outline-offset: 2px; }
+
+    @media (max-width: 860px) {
+      .dashboard:not([hidden]) { grid-template-columns: 1fr; }
+      .dash-sidebar { position: static; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; gap: .75rem; padding: .75rem 1rem; }
+      .dash-nav { order: 3; flex-direction: row; width: 100%; overflow-x: auto; }
+      .dash-nav button { width: auto; white-space: nowrap; }
+      .dash-account { margin: 0 0 0 auto; flex-direction: row; align-items: center; gap: .5rem; }
+      .dash-account .muted, .dash-user { display: none; }
+      .dash-account button.secondary { margin: 0; width: auto; min-height: 2.25rem; padding: .35rem .8rem; }
+      .data-table thead { display: none; }
+      .data-table, .data-table tbody, .data-table tr, .data-table td { display: block; width: 100%; box-sizing: border-box; }
+      .data-table tr { padding: .5rem 0; border-top: 1px solid #eee7da; }
+      .data-table td { display: grid; grid-template-columns: 8rem 1fr; gap: .5rem; padding: .3rem .9rem; border: 0; text-align: left; }
+      .data-table td::before { content: attr(data-label); font-weight: 700; color: #6d7a72; font-size: .8rem; }
+      .col-number { text-align: left; }
+      .field input[name="q"] { min-width: 0; width: 100%; }
+      .filters .field { flex: 1 1 9rem; }
+    }
   </style>
 </head>
 <body>
@@ -101,9 +243,25 @@
       </form>
       <button id="reset-cancel" class="secondary" type="button">Cancel</button>
     </section>
-    <section id="signed-in-panel" hidden>
-      <p>You are signed in as an administrator.</p>
-      <button id="logout-button" type="button">Sign out</button>
+    <section id="signed-in-panel" class="dashboard" hidden>
+      <aside class="dash-sidebar">
+        <div class="dash-brand">
+          <img src="./pop-logo.png" alt="POP Power of Protein" width="44" height="44">
+          <div><strong>POP Admin</strong><span>Power of Protein</span></div>
+        </div>
+        <nav id="dashboard-nav" class="dash-nav" aria-label="Dashboard sections">
+          <button type="button" data-section="overview">Overview</button>
+          <button type="button" data-section="orders">Orders</button>
+          <button type="button" data-section="customers">Customers</button>
+          <button type="button" data-section="payments">Payments</button>
+        </nav>
+        <div class="dash-account">
+          <span class="muted small">Signed in as</span>
+          <span id="dashboard-user" class="dash-user"></span>
+          <button id="logout-button" class="secondary" type="button">Sign out</button>
+        </div>
+      </aside>
+      <div id="dashboard-content" class="dash-content"></div>
     </section>
     <section id="access-error-panel" hidden>
       <p>We could not confirm that this account has admin access.</p>
