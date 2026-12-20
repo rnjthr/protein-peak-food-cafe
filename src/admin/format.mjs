@@ -26,6 +26,7 @@ const TIME_ONLY = new Intl.DateTimeFormat("en-IN", {
 });
 
 export const MISSING = "—";
+export const NO_ITEMS = "No items stored";
 
 // 500 -> "₹5.00", 12900 -> "₹129.00", 1234567 -> "₹12,345.67".
 // Uses integer arithmetic only, so no rounding can creep in.
@@ -134,11 +135,20 @@ export function describeCustomisations(customisations) {
 // "2 × Fruit Fusion Oats, 1 × Chickpea Delight"
 export function itemsSummary(items) {
   if (!Array.isArray(items)) return null;
-  return items.map((item) => `${item.quantity} × ${item.item_name}`).join(", ");
+  // An order with no stored items says so, instead of a blank cell.
+  if (items.length === 0) return NO_ITEMS;
+  // Missing fields show as "—", never as the text "null" or "undefined".
+  return items.map((item) => `${itemQuantity(item)} × ${item.item_name || MISSING}`).join(", ");
+}
+
+// An item's quantity as text, or "—" when it is not a whole number.
+export function itemQuantity(item) {
+  return item && Number.isSafeInteger(item.quantity) ? String(item.quantity) : MISSING;
 }
 
 export function totalQuantity(items) {
-  if (!Array.isArray(items)) return null;
+  // No stored items: the quantity is unknown, not 0.
+  if (!Array.isArray(items) || items.length === 0) return null;
   let total = 0;
   for (const item of items) {
     if (!Number.isSafeInteger(item.quantity)) return null;

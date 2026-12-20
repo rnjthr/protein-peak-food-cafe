@@ -407,6 +407,43 @@ test("orders: items are omitted, not truncated, when a page has too many", async
   assert.ok(res.body.orders.every((o) => o.items === null));
 });
 
+test("orders and detail: items are matched to orders by UUID, not by order number", async () => {
+  // Random-looking UUIDs whose order has nothing to do with order_number,
+  // plus an item whose order_id belongs to another order and one whose
+  // order_id matches no order at all (as a stray STAGING row would).
+  const ORDER_TWO = "8f3c2a71-5d4e-4b9a-9c1f-0a2b3c4d5e6f";
+  const ORDER_ONE = "1a2b3c4d-0000-4e5f-8a9b-ffffffffffff";
+  const orders = [
+    order(1, { id: ORDER_ONE, customer_name: "Earlier", subtotal_paise: 14700, total_paise: 14700, created_at: "2026-12-18T10:00:00.000Z" }),
+    order(2, { id: ORDER_TWO, customer_name: "POP STAGING TEST", subtotal_paise: 12900, total_paise: 12900, created_at: "2026-12-19T03:00:00.000Z" }),
+  ];
+  const items = [
+    { id: id(701), order_id: ORDER_TWO, item_name: "Royal Harvest Oat", quantity: 1, unit_price_paise: 12900, customisations: { addons: [] }, created_at: "2026-12-19T03:00:00.000Z" },
+    { id: id(702), order_id: ORDER_ONE, item_name: "Egg Power Bowl", quantity: 1, unit_price_paise: 14700, customisations: {}, created_at: "2026-12-18T10:00:00.000Z" },
+    { id: id(703), order_id: "00000000-0000-4000-8000-000000000002", item_name: "Stray item", quantity: 5, unit_price_paise: 100, customisations: {}, created_at: "2026-12-19T03:00:00.000Z" },
+  ];
+  const data = { orders, order_items: items, payments: [] };
+
+  const list = await call(createOrdersHandler, { data });
+  assert.equal(list.res.statusCode, 200);
+  const two = list.res.body.orders.find((o) => o.order_number === 2);
+  assert.equal(two.id, ORDER_TWO);
+  assert.deepEqual(two.items.map((i) => [i.item_name, i.quantity, i.unit_price_paise]), [["Royal Harvest Oat", 1, 12900]]);
+  assert.deepEqual(list.res.body.orders.find((o) => o.order_number === 1).items.map((i) => i.item_name), ["Egg Power Bowl"]);
+  const itemQuery = list.fake.calls.find((c) => c.table === "order_items");
+  assert.ok(itemQuery, "order_items read in one query for the page");
+
+  const detail = await call(createOrderDetailHandler, { data, query: { id: ORDER_TWO } });
+  assert.equal(detail.res.statusCode, 200);
+  assert.equal(detail.res.body.order.order_number, 2);
+  assert.deepEqual(detail.res.body.order.items.map((i) => [i.item_name, i.quantity, i.unit_price_paise]), [["Royal Harvest Oat", 1, 12900]]);
+
+  // An item stored under another order's UUID never appears on order #2.
+  const moved = { orders, order_items: [{ ...items[0], order_id: ORDER_ONE }], payments: [] };
+  const missing = await call(createOrdersHandler, { data: moved });
+  assert.deepEqual(missing.res.body.orders.find((o) => o.order_number === 2).items, []);
+});
+
 // ---------------------------------------------------------------------------
 // Order detail
 // ---------------------------------------------------------------------------

@@ -14,7 +14,9 @@ import {
   pageHeader,
   pager,
   selectField,
+  warningBadge,
 } from "./dom.mjs";
+import { checkOrderIntegrity } from "./integrity.mjs";
 import {
   FULFILLMENT_LABELS,
   MISSING,
@@ -29,7 +31,17 @@ import {
 const PAGE_SIZE = 20;
 const EMPTY_FILTERS = Object.freeze({ q: "", status: "", from: "", to: "" });
 
+// Order number button, plus a warning badge when the order's complete item
+// data does not add up. An unverifiable page is explained once, above the table.
+export function orderNumberCell(order, itemsComplete, openOrder) {
+  const check = checkOrderIntegrity(order, { itemsComplete });
+  return h("div", { class: "order-cell" },
+    h("button", { type: "button", class: "link-button", onclick: () => openOrder(order.id), "aria-label": `View order ${order.order_number}`, text: `#${order.order_number}` }),
+    check.warning && check.status !== "unverified" ? warningBadge(check.badge, check.title) : null);
+}
+
 export function createOrdersSection({ api, openOrder }) {
+  const orderCell = (order, itemsComplete) => orderNumberCell(order, itemsComplete, openOrder);
   let filters = { ...EMPTY_FILTERS };
   let page = 1;
   let requestId = 0;
@@ -81,9 +93,9 @@ export function createOrdersSection({ api, openOrder }) {
       return;
     }
     fill(body,
-      data.itemsComplete ? null : notice("This page has too many items to list. Open an order to see its items.", "warning"),
+      data.itemsComplete ? null : notice("Unable to verify item totals on this page: it has too many items to list. Open an order to see and check its items.", "warning"),
       dataTable([
-        { label: "Order", cell: (o) => h("button", { type: "button", class: "link-button", onclick: () => openOrder(o.id), "aria-label": `View order ${o.order_number}`, text: `#${o.order_number}` }) },
+        { label: "Order", cell: (o) => orderCell(o, data.itemsComplete) },
         { label: "Customer", cell: (o) => o.customer_name || MISSING },
         { label: "Phone", class: "col-nowrap", cell: (o) => o.customer_phone || MISSING },
         { label: "Items", class: "col-wide", cell: (o) => itemsSummary(o.items) || MISSING },

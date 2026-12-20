@@ -21,6 +21,7 @@ import {
   itemsSummary,
   label,
 } from "./format.mjs";
+import { orderNumberCell } from "./orders-section.mjs";
 
 const STATUSES = Object.keys(ORDER_STATUS_LABELS);
 const RECENT_ORDER_COUNT = 5;
@@ -103,8 +104,9 @@ export function createOverviewSection({ api, openOrder, navigate }) {
       fill(recentBody, emptyState("No orders yet.", "The latest orders will appear here."));
       return;
     }
+    // Warnings use the items already in this response; no extra requests.
     fill(recentBody, dataTable([
-      { label: "Order", cell: (o) => h("button", { type: "button", class: "link-button", onclick: () => openOrder(o.id), "aria-label": `View order ${o.order_number}`, text: `#${o.order_number}` }) },
+      { label: "Order", cell: (o) => orderNumberCell(o, data.itemsComplete, openOrder) },
       { label: "Customer", cell: (o) => o.customer_name || MISSING },
       { label: "Items", class: "col-wide", cell: (o) => itemsSummary(o.items) || MISSING },
       { label: "Amount", class: "col-number", cell: (o) => formatRupees(o.total_paise) },

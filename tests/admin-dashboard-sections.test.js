@@ -292,6 +292,230 @@ test("orders filters are sent to the API and Clear resets them", async () => {
   assert.equal(cleared.params.status, "");
 });
 
+test("every section switch hides the other three, and filters survive switching away and back", async () => {
+  const { root, navButton, dashboard } = await mountDashboard();
+  const all = ["overview", "orders", "customers", "payments"];
+  const titles = { overview: "Overview", orders: "Orders", customers: "Customers", payments: "Payments" };
+  for (const name of [...all, ...all.slice().reverse()]) {
+    navButton(name).click();
+    await flush();
+    assert.equal(dashboard.activeSection(), name);
+    for (const other of all) {
+      const section = root.querySelector(`section[data-section-id="${other}"]`);
+      if (section) assert.equal(section.hidden, other !== name, `${other} hidden while ${name} is active`);
+    }
+    // Only the active section's heading is visible on the page.
+    const headings = root.querySelectorAll(".page-title").filter((title) => !title.closest(".dash-section").hidden);
+    assert.deepEqual(headings.map((title) => title.textContent), [titles[name]]);
+  }
+  const orders = root.querySelector('section[data-section-id="orders"]');
+  orders.querySelector('input[name="q"]').value = "Asha";
+  orders.querySelector('select[name="status"]').value = "preparing";
+  navButton("payments").click();
+  await flush();
+  navButton("orders").click();
+  await flush();
+  assert.equal(orders.querySelector('input[name="q"]').value, "Asha");
+  assert.equal(orders.querySelector('select[name="status"]').value, "preparing");
+});
+
+test("no section or the order dialog shows null or undefined when optional data is absent", async () => {
+  const sparse = (n) => orderRow(n, {
+    customer_name: null, customer_phone: null, preferred_time: null, customer_notes: null,
+    delivery_address: null, fulfillment_type: "delivery", items: null,
+  });
+  const responses = fixtures({
+    "/api/admin/overview": {
+      ok: true, date: "2026-12-19", timeZone: "Asia/Kolkata", asOf: "2026-12-19T12:00:00.000Z",
+      today: { orderCount: 0, statusCounts: {}, orderValuePaise: null, orderValueComplete: false, orderValueNote: null, limitation: null },
+      allDates: { statusCounts: {} },
+    },
+    "/api/admin/orders": { ok: true, orders: [sparse(2), orderRow(3, { items: [] })], itemsComplete: false, page: 1, pageSize: 20, total: 2, totalPages: 1, filters: {} },
+    "/api/admin/customers": {
+      ok: true, complete: true, limitation: null, grouping: { method: "exact_phone", note: null },
+      customers: [{ phone: null, hasPhone: false, name: null, otherNames: [], orderCount: 1, cancelledOrderCount: 0, orderValuePaise: null, latestOrderAt: null, firstOrderAt: null, linkedAccount: false, recentOrders: [], moreOrderCount: 0 }],
+      page: 1, pageSize: 20, total: 1, totalPages: 1,
+    },
+    "/api/admin/payments": {
+      ok: true, razorpayIntegrated: false, note: null,
+      payments: [{ order_id: id(2), order_number: 2, customer_name: null, fulfillment_type: null, order_status: null, created_at: null, orderPayment: { method: null, status: null, amount_paise: null }, paymentRecords: null }],
+      paymentRecordsComplete: false, filters: {}, page: 1, pageSize: 20, total: 1, totalPages: 1,
+    },
+    [`/api/admin/orders/${id(2)}`]: { ok: true, order: { ...sparse(2), items: [{ id: id(9), item_name: null, quantity: null, unit_price_paise: null, customisations: null }], itemsComplete: true, paymentRecords: null, paymentRecordsComplete: false } },
+  });
+  const { root, navButton } = await mountDashboard(fakeApi(responses));
+  for (const name of ["overview", "orders", "customers", "payments"]) {
+    navButton(name).click();
+    await flush();
+    const section = root.querySelector(`section[data-section-id="${name}"]`);
+    assert.doesNotMatch(visibleText(section), /\bnull\b|\bundefined\b|NaN/, name);
+  }
+  // Payments is active; then check Orders while it is visible. Real limitations still show.
+  assert.doesNotMatch(visibleText(root.querySelector('section[data-section-id="payments"]')), /\bnull\b/);
+  navButton("orders").click();
+  await flush();
+  const orders = root.querySelector('section[data-section-id="orders"]');
+  assert.match(visibleText(orders), /too many items to list/);
+  assert.match(visibleText(orders), /No items stored/);
+  orders.querySelector("button.link-button").click();
+  await flush();
+  const dialog = root.querySelector("dialog.order-dialog");
+  assert.equal(dialog.open, true);
+  assert.doesNotMatch(visibleText(dialog), /\bnull\b|\bundefined\b|NaN/);
+  assert.match(visibleText(dialog), /Payment records could not all be loaded/);
+});
+
+test("order #2 shows Royal Harvest Oat, quantity 1 and ₹129 in the table and the dialog", async () => {
+  const ORDER_TWO = "8f3c2a71-5d4e-4b9a-9c1f-0a2b3c4d5e6f";
+  const two = orderRow(2, {
+    id: ORDER_TWO, customer_name: "POP STAGING TEST", subtotal_paise: 12900, total_paise: 12900,
+    items: [{ id: id(701), item_name: "Royal Harvest Oat", quantity: 1, unit_price_paise: 12900, customisations: { addons: [] } }],
+  });
+  const responses = fixtures({
+    "/api/admin/orders": { ok: true, orders: [two], itemsComplete: true, page: 1, pageSize: 20, total: 1, totalPages: 1, filters: {} },
+    [`/api/admin/orders/${ORDER_TWO}`]: { ok: true, order: { ...two, itemsComplete: true, paymentRecords: [], paymentRecordsComplete: true } },
+  });
+  const { api, root, navButton } = await mountDashboard(fakeApi(responses));
+  navButton("orders").click();
+  await flush();
+  const row = root.querySelector('section[data-section-id="orders"] .data-table tbody tr');
+  const cells = row.querySelectorAll("td").map((cell) => visibleText(cell).trim());
+  assert.equal(cells[0], "#2");
+  assert.equal(cells[1], "POP STAGING TEST");
+  assert.equal(cells[3], "1 × Royal Harvest Oat");
+  assert.equal(cells[4], "1");
+  assert.equal(cells[5], "₹129.00");
+
+  row.querySelector("button.link-button").click();
+  await flush();
+  assert.ok(api.calls.some((c) => c.path === `/api/admin/orders/${ORDER_TWO}`), "detail fetched by UUID");
+  const dialog = root.querySelector("dialog.order-dialog");
+  const itemCells = dialog.querySelector(".data-table tbody tr").querySelectorAll("td").map((cell) => visibleText(cell).trim());
+  assert.match(itemCells[0], /Royal Harvest Oat/);
+  assert.deepEqual(itemCells.slice(1), ["1", "₹129.00", "₹129.00"]);
+  assert.match(visibleText(dialog), /Total\s+₹129\.00/);
+});
+
+// Shaped like the STAGING findings; the warnings are calculated, not stored.
+function integrityFixtures({ itemsComplete = true } = {}) {
+  const line = (n, name, price) => ({ id: id(800 + n), item_name: name, quantity: 1, unit_price_paise: price, customisations: { addons: [] } });
+  const one = orderRow(1, { subtotal_paise: 5900, total_paise: 5900, items: [line(1, "Nutri Fusion", 5900), line(2, "Royal Harvest Oat", 12900)] });
+  const two = orderRow(2, { subtotal_paise: 12900, total_paise: 12900, items: [] });
+  const three = orderRow(3, { subtotal_paise: 9900, total_paise: 9900, items: [line(3, "Peanut Banana Oats", 9900)] });
+  const list = [three, two, one].map((o) => (itemsComplete ? o : { ...o, items: null }));
+  const detail = (o) => ({ ok: true, order: { ...o, itemsComplete: true, paymentRecords: [], paymentRecordsComplete: true } });
+  return fixtures({
+    "/api/admin/orders": { ok: true, orders: list, itemsComplete, page: 1, pageSize: 20, total: 3, totalPages: 1, filters: {} },
+    [`/api/admin/orders/${id(1)}`]: detail(one),
+    [`/api/admin/orders/${id(2)}`]: detail(two),
+    [`/api/admin/orders/${id(3)}`]: detail(three),
+  });
+}
+
+function rowFor(section, orderNumber) {
+  return section.querySelectorAll(".data-table tbody tr")
+    .find((row) => row.querySelector("button.link-button").textContent === `#${orderNumber}`);
+}
+
+test("orders table flags mismatched and item-less orders, keeps stored totals, and leaves consistent orders alone", async () => {
+  const { root, navButton } = await mountDashboard(fakeApi(integrityFixtures()));
+  navButton("orders").click();
+  await flush();
+  const section = root.querySelector('section[data-section-id="orders"]');
+  const badgeText = (n) => rowFor(section, n).querySelectorAll(".integrity-badge").map((b) => visibleText(b).replace(/\s+/g, " ").trim());
+  assert.deepEqual(badgeText(1), ["! Total mismatch"]);
+  assert.deepEqual(badgeText(2), ["! No items"]);
+  assert.deepEqual(badgeText(3), [], "no false warning on a consistent order");
+  const one = rowFor(section, 1).querySelector(".integrity-badge");
+  assert.equal(one.getAttribute("title"), "Item total does not match order subtotal");
+  assert.match(one.getAttribute("aria-label"), /^Warning: Total mismatch\./);
+  // The stored order total stays authoritative in the Total column.
+  const totalCell = (n) => visibleText(rowFor(section, n).querySelectorAll("td")[5]).trim();
+  assert.equal(totalCell(1), "₹59.00");
+  assert.equal(totalCell(2), "₹129.00");
+  assert.equal(totalCell(3), "₹99.00");
+  assert.match(visibleText(rowFor(section, 2)), /No items stored/);
+  assert.doesNotMatch(visibleText(section), /\bnull\b|\bundefined\b|NaN/);
+});
+
+test("an incomplete orders page says totals cannot be verified and flags no order", async () => {
+  const { root, navButton } = await mountDashboard(fakeApi(integrityFixtures({ itemsComplete: false })));
+  navButton("orders").click();
+  await flush();
+  const section = root.querySelector('section[data-section-id="orders"]');
+  assert.match(visibleText(section), /Unable to verify item totals on this page/);
+  assert.equal(section.querySelectorAll(".integrity-badge").length, 0, "never reported as missing items or a mismatch");
+  assert.doesNotMatch(visibleText(section), /No items stored|Total mismatch/);
+});
+
+test("order dialog shows the integrity warning with stored subtotal, item total and difference", async () => {
+  const { root, navButton } = await mountDashboard(fakeApi(integrityFixtures()));
+  navButton("orders").click();
+  await flush();
+  const section = root.querySelector('section[data-section-id="orders"]');
+  const dialog = root.querySelector("dialog.order-dialog");
+  const open = async (n) => {
+    rowFor(section, n).querySelector("button.link-button").click();
+    await flush();
+    return dialog.querySelector(".integrity-alert");
+  };
+  const detailPairs = (alert) => {
+    const terms = alert.querySelectorAll("dt").map((dt) => dt.textContent);
+    const values = alert.querySelectorAll("dd").map((dd) => visibleText(dd).trim());
+    return Object.fromEntries(terms.map((term, index) => [term, values[index]]));
+  };
+
+  const mismatch = await open(1);
+  assert.ok(mismatch, "order #1 shows an alert");
+  assert.match(visibleText(mismatch), /Item total does not match order subtotal/);
+  assert.deepEqual(detailPairs(mismatch), {
+    "Stored order subtotal": "₹59.00",
+    "Calculated item total": "₹188.00",
+    Difference: "₹129.00 more than the subtotal",
+    "Item records": "2",
+  });
+  // The order's own Total line still shows the stored total.
+  assert.match(visibleText(dialog), /Total\s+₹59\.00/);
+
+  const missing = await open(2);
+  assert.ok(missing, "order #2 shows an alert");
+  assert.match(visibleText(missing), /No items stored/);
+  assert.deepEqual(detailPairs(missing), { "Stored order subtotal": "₹129.00", "Item records": "0" });
+  assert.match(visibleText(dialog), /No items are stored for this order/);
+
+  assert.equal(await open(3), null, "consistent order #3 has no alert");
+  assert.match(visibleText(dialog), /Peanut Banana Oats/);
+  assert.doesNotMatch(visibleText(dialog), /\bnull\b|\bundefined\b|NaN/);
+});
+
+test("order dialog says totals cannot be verified when its items could not all be loaded", async () => {
+  const responses = integrityFixtures();
+  responses[`/api/admin/orders/${id(2)}`] = { ok: true, order: { ...responses[`/api/admin/orders/${id(2)}`].order, items: null, itemsComplete: false } };
+  const { root, navButton } = await mountDashboard(fakeApi(responses));
+  navButton("orders").click();
+  await flush();
+  rowFor(root.querySelector('section[data-section-id="orders"]'), 2).querySelector("button.link-button").click();
+  await flush();
+  const alert = root.querySelector("dialog.order-dialog .integrity-alert");
+  assert.match(visibleText(alert), /Unable to verify item totals/);
+  assert.doesNotMatch(visibleText(alert), /No items stored|does not match/);
+  assert.equal(alert.querySelectorAll("dd").length, 1, "only the stored subtotal");
+});
+
+test("overview recent orders flag inconsistent orders from data already loaded, with no extra requests", async () => {
+  const api = fakeApi(integrityFixtures());
+  const { root } = await mountDashboard(api);
+  const overview = root.querySelector('section[data-section-id="overview"]');
+  assert.equal(rowFor(overview, 1).querySelectorAll(".integrity-badge").length, 1);
+  assert.equal(rowFor(overview, 2).querySelectorAll(".integrity-badge").length, 1);
+  assert.equal(rowFor(overview, 3).querySelectorAll(".integrity-badge").length, 0);
+  assert.equal(api.calls.filter((c) => c.path.startsWith("/api/admin/orders/")).length, 0, "no per-order requests");
+  assert.deepEqual(api.calls.map((c) => c.path).sort(), ["/api/admin/orders", "/api/admin/overview"]);
+
+  const incomplete = await mountDashboard(fakeApi(integrityFixtures({ itemsComplete: false })));
+  assert.equal(incomplete.root.querySelectorAll(".integrity-badge").length, 0);
+});
+
 test("signing out clears all dashboard content; a new admin starts on Overview", async () => {
   const { dashboard, root, userLabel, navButton } = await mountDashboard();
   navButton("payments").click();

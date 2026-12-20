@@ -8,10 +8,32 @@ import {
   describeCustomisations,
   formatDateTime,
   formatRupees,
+  itemQuantity,
   label,
   lineTotalPaise,
   paymentRecordText,
 } from "./format.mjs";
+import { checkOrderIntegrity } from "./integrity.mjs";
+
+// Prominent integrity warning; nothing for a consistent order. The stored
+// subtotal and total are shown as stored, never replaced by the item total.
+export function integrityAlert(check) {
+  if (!check.warning) return null;
+  const difference = check.differencePaise;
+  return h("section", { class: `integrity-alert integrity-${check.status}`, "aria-labelledby": "integrity-alert-title" },
+    h("p", { id: "integrity-alert-title", class: "integrity-alert-title" },
+      h("span", { class: "integrity-badge-icon", "aria-hidden": "true", text: "!" }),
+      h("strong", { text: check.title })),
+    h("p", { class: "integrity-alert-detail", text: check.explanation }),
+    detailList([
+      check.subtotalPaise !== null ? ["Stored order subtotal", formatRupees(check.subtotalPaise)] : null,
+      check.itemTotalPaise !== null ? ["Calculated item total", formatRupees(check.itemTotalPaise)] : null,
+      check.status === "mismatch" && difference !== null
+        ? ["Difference", `${formatRupees(Math.abs(difference))} ${difference > 0 ? "more" : "less"} than the subtotal`]
+        : null,
+      check.itemCount !== null && check.status !== "unverified" ? ["Item records", String(check.itemCount)] : null,
+    ]));
+}
 
 function detailList(entries) {
   return h("dl", { class: "detail-list" }, entries
@@ -42,9 +64,9 @@ export function createOrderDetail({ api, host }) {
   function itemsTable(items) {
     return dataTable([
       { label: "Item", class: "col-wide", cell: (item) => h("div", { class: "cell-stack" },
-        h("strong", { text: item.item_name }),
+        h("strong", { text: item.item_name || MISSING }),
         describeCustomisations(item.customisations).map((line) => h("span", { class: "muted", text: line }))) },
-      { label: "Qty", class: "col-number", cell: (item) => String(item.quantity) },
+      { label: "Qty", class: "col-number", cell: (item) => itemQuantity(item) },
       { label: "Unit price", class: "col-number", cell: (item) => formatRupees(item.unit_price_paise) },
       { label: "Line total", class: "col-number", cell: (item) => formatRupees(lineTotalPaise(item.quantity, item.unit_price_paise)) },
     ], items, { caption: "Items" });
@@ -57,6 +79,7 @@ export function createOrderDetail({ api, host }) {
       h("div", { class: "dialog-status" },
         badge("order", order.order_status, label(ORDER_STATUS_LABELS, order.order_status)),
         h("span", { class: "muted", text: `Placed ${formatDateTime(order.created_at)}` })),
+      integrityAlert(checkOrderIntegrity(order, { itemsComplete: order.itemsComplete })),
       h("div", { class: "detail-grid" },
         h("section", null,
           h("h3", { text: "Customer" }),

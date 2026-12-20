@@ -67,6 +67,18 @@ export function badge(kind, value, text) {
     h("span", { text }));
 }
 
+// Small amber marker for a data-integrity warning, e.g. beside an order number.
+// The explanation is the tooltip and part of the accessible name.
+export function warningBadge(text, explanation) {
+  return h("span", {
+    class: "integrity-badge",
+    title: explanation || null,
+    "aria-label": explanation ? `Warning: ${text}. ${explanation}` : `Warning: ${text}`,
+  },
+  h("span", { class: "integrity-badge-icon", "aria-hidden": "true", text: "!" }),
+  h("span", { text }));
+}
+
 // columns: [{ label, cell(row) -> Node|string, class? }]
 // onRowClick(row): optional mouse shortcut; every row must also contain a
 // button for keyboard users.

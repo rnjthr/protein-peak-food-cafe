@@ -89,6 +89,11 @@ test("customisations, item summaries and quantities read naturally", async () =>
   assert.equal(totalQuantity(items), 3);
   assert.equal(itemsSummary(null), null);
   assert.equal(totalQuantity(null), null);
+  // No stored items: say so, and the quantity is unknown rather than 0.
+  assert.equal(itemsSummary([]), "No items stored");
+  assert.equal(totalQuantity([]), null);
+  // Missing fields never become the text "null" or "undefined".
+  assert.equal(itemsSummary([{ quantity: null, item_name: null }]), "— × —");
 });
 
 test("status, method and payment-record labels", async () => {
