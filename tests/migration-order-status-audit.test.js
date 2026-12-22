@@ -859,3 +859,22 @@ test("policy commands are cast to text before concatenation in both snapshots", 
   assert.ok(created >= 0 && snapshot.includes(cast), "cast in the pre-change snapshot");
   assert.ok(block("verification").includes(cast), "cast in the verification after-snapshot");
 });
+
+test("guard column check compares tgattr independently of array lower bounds", () => {
+  // pg_trigger.tgattr is an int2vector: cast to smallint[] it keeps lower bound 0
+  // ([0:0]={n}), and array = compares bounds, so it never equals ARRAY[n].
+  const verification = block("verification");
+  assert.doesNotMatch(SQL, /tgattr(::smallint\[\])?\s*(=|<>|!=|IS\s+(NOT\s+)?DISTINCT\s+FROM)/i,
+    "no direct array comparison of tgattr");
+  const check = verification.match(
+    /t\.tgname = 'orders_status_change_guard'([\s\S]*?)\) THEN\s+RAISE EXCEPTION 'Verification: orders_status_change_guard is not limited to order_status changes'/
+  );
+  assert.ok(check, "guard column check found in the verification block");
+  // (conkey/confkey elsewhere are plain int2[] with lower bound 1, so ARRAY[...] is fine there.)
+  assert.doesNotMatch(check[1], /ARRAY\[/, "no ARRAY[attnum] comparison target in the guard check");
+  assert.match(check[1], /AND pg_catalog\.array_length\(t\.tgattr::smallint\[\], 1\) = 1/);
+  assert.match(check[1],
+    /AND pg_catalog\.array_to_string\(t\.tgattr::smallint\[\], ','\) = \(\s+SELECT a\.attnum::text FROM pg_catalog\.pg_attribute AS a\s+WHERE a\.attrelid = 'public\.orders'::regclass AND a\.attname = 'order_status'\s+\)/);
+  // The trigger definition itself is unchanged.
+  assert.match(SQL, /CREATE TRIGGER orders_status_change_guard\s+BEFORE UPDATE OF order_status ON public\.orders\s+FOR EACH ROW\s+WHEN \(OLD\.order_status IS DISTINCT FROM NEW\.order_status\)\s+EXECUTE FUNCTION public\.guard_order_status_change\(\);/);
+});

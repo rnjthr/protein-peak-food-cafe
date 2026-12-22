@@ -1236,10 +1236,13 @@ BEGIN
     WHERE t.tgrelid = 'public.orders'::regclass
       AND t.tgname = 'orders_status_change_guard'
       AND t.tgqual IS NOT NULL
-      AND t.tgattr::smallint[] = ARRAY[(
-        SELECT a.attnum FROM pg_catalog.pg_attribute AS a
+      -- tgattr is an int2vector (lower bound 0), so compare length and text,
+      -- never the array directly (array equality also compares bounds).
+      AND pg_catalog.array_length(t.tgattr::smallint[], 1) = 1
+      AND pg_catalog.array_to_string(t.tgattr::smallint[], ',') = (
+        SELECT a.attnum::text FROM pg_catalog.pg_attribute AS a
         WHERE a.attrelid = 'public.orders'::regclass AND a.attname = 'order_status'
-      )]::smallint[]
+      )
   ) THEN
     RAISE EXCEPTION 'Verification: orders_status_change_guard is not limited to order_status changes';
   END IF;
