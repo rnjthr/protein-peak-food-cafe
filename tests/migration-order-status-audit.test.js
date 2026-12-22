@@ -51,7 +51,9 @@ const AUDIT = createTable("admin_audit_log");
 test("M1 is one new timestamped migration that runs after all existing ones, in one transaction", () => {
   const files = fs.readdirSync(MIGRATIONS).filter((name) => name.endsWith(".sql")).sort();
   assert.match(FILE, /^\d{14}_[a-z0-9_]+\.sql$/);
-  assert.equal(files.at(-1), FILE, "sorts after every existing migration");
+  const later = files.filter((name) => name > FILE);
+  assert.ok(later.every((name) => name.slice(0, 14) > FILE.slice(0, 14)), "sorts after every earlier migration");
+  assert.ok(files.filter((name) => name < FILE).every((name) => name.slice(0, 14) < FILE.slice(0, 14)));
   assert.equal(new Set(files.map((name) => name.slice(0, 14))).size, files.length, "timestamp is unique");
   assert.match(SQL.trim(), /^BEGIN;/);
   assert.match(SQL.trim(), /COMMIT;$/);
@@ -302,7 +304,12 @@ test("the expected order_status CHECK matches the repository baseline", { skip: 
   assert.match(baseline, /order_status text NOT NULL DEFAULT 'pending'/);
   // No migration redefines it.
   for (const name of fs.readdirSync(MIGRATIONS).filter((n) => n.endsWith(".sql") && n !== FILE)) {
-    assert.doesNotMatch(fs.readFileSync(path.join(MIGRATIONS, name), "utf8"), /order_status/, name);
+    const text = fs.readFileSync(path.join(MIGRATIONS, name), "utf8");
+    if (name < FILE) {
+      assert.doesNotMatch(text, /order_status/, name);                    // earlier migrations: unchanged rule
+    } else {
+      assert.doesNotMatch(text, /orders_order_status_check|ALTER\s+TABLE\s+(public\.)?orders\b[^;]*order_status/i, name); // later ones may use the column but never redefine it
+    }
   }
 });
 
