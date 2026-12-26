@@ -20,7 +20,9 @@
       padding: 1.25rem;
     }
     main {
-      width: min(100%, 26rem);
+      /* 26rem of content on wide screens; on narrow screens the 2rem padding and 2px
+         border on each side are subtracted so the whole card fits without overflow. */
+      width: min(100% - 4rem - 4px, 26rem);
       padding: 2rem;
       border: 2px solid #244c36;
       border-radius: 1rem;
@@ -372,6 +374,9 @@
       .detail-list { grid-template-columns: 1fr; gap: .1rem; }
       .detail-list dd { margin-bottom: .45rem; }
       .order-dialog { width: 100vw; max-width: 100vw; max-height: 100vh; height: 100vh; border-radius: 0; }
+      /* Sign-in page only: padding counted inside the viewport height, and the dynamic
+         viewport unit follows the browser toolbar (100vh fallback for older browsers). */
+      body:not(.dashboard-mode) { box-sizing: border-box; min-height: 100vh; min-height: 100dvh; }
     }
   </style>
 </head>
