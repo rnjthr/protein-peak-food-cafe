@@ -4,6 +4,8 @@
 // supabase/staging/001_baseline.sql plus the guest-order migration), returns
 // at most 1000 rows per request like Supabase, and records every call. Any
 // write method throws and is recorded, so tests can prove there are none.
+// Database functions other than is_admin are refused unless a test supplies
+// their result through options.rpcResults (name -> result or function(args)).
 
 const SCHEMA = {
   customers: ["id", "full_name", "phone", "created_at"],
@@ -63,6 +65,7 @@ function createFakeSupabase(data = {}, options = {}) {
     isAdmin = true,
     userError = null,
     roleError = null,
+    rpcResults = {},
   } = options;
   const tables = Object.fromEntries(
     Object.keys(SCHEMA).map((name) => [name, (data[name] || []).map((row) => ({ ...row }))])
@@ -171,7 +174,11 @@ function createFakeSupabase(data = {}, options = {}) {
     },
     async rpc(name, args) {
       rpcCalls.push({ name, args });
-      if (name !== "is_admin") throw new Error(`fake: unexpected rpc ${name}`);
+      if (name !== "is_admin") {
+        if (!Object.hasOwn(rpcResults, name)) throw new Error(`fake: unexpected rpc ${name}`);
+        const result = rpcResults[name];
+        return typeof result === "function" ? result(args) : result;
+      }
       if (roleError) return { data: null, error: roleError };
       return { data: isAdmin, error: null };
     },

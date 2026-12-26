@@ -238,6 +238,20 @@ test("admin API code never uses the service-role client or writes to the databas
   }
 });
 
+test("the order-status endpoint writes only through admin_update_order_status with the user-scoped client", () => {
+  const file = "api/admin/order-status.js";
+  const source = fs.readFileSync(path.join(ROOT, file), "utf8");
+  assert.doesNotMatch(source, /supabase-admin|createSupabaseAdminClient/, file);
+  assert.doesNotMatch(source, /SERVICE_ROLE/i, file);
+  assert.doesNotMatch(source, /\.(insert|update|upsert|delete)\s*\(/, `${file} must not write to tables directly`);
+  assert.doesNotMatch(source, /\.from\s*\(/, `${file} must not query tables directly`);
+  assert.doesNotMatch(source, /Access-Control-Allow/i, `${file} must not enable CORS`);
+  assert.match(source, /require\("\.\.\/\.\.\/lib\/api-auth"\)/);
+  assert.match(source, /const RPC_NAME = "admin_update_order_status";/);
+  assert.match(source, /auth\.supabase\.rpc\(RPC_NAME, args\)/);
+  assert.equal((source.match(/\.rpc\s*\(/g) || []).length, 1, `${file} must call exactly one database function`);
+});
+
 // ---------------------------------------------------------------------------
 // Asia/Kolkata days and money
 // ---------------------------------------------------------------------------
