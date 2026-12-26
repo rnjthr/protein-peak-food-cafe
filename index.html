@@ -532,7 +532,7 @@ function confess(choice){
 function setCheckoutMessage(message,success=false){
  const status=$('err');
  if(checkoutUncertain&&message&&!message.includes('unconfirmed')){
-  message+=` An earlier order attempt is still unconfirmed. Contact POP before retrying or using WhatsApp.`;
+  message+=` An earlier order attempt is still unconfirmed. Contact POP before using WhatsApp.`;
  }
  status.textContent=message;
  status.classList.toggle('success',success);
@@ -568,10 +568,113 @@ function orderItemsPayload(){
   return{productId:item.productId,quantity:item.q,options};
  });
 }
+// Online-order attempts. Every logical attempt has one random request key,
+// sent as the Idempotency-Key header, so a retry of the same attempt can never
+// create a second order. The latest attempt is kept per tab in sessionStorage
+// (memory only if that is unavailable): request key, a signature of the cart
+// (product ids, options and quantities), state, order number and time.
+// Never any name, phone number, address or notes.
+const CHECKOUT_ATTEMPT_KEY='pop.checkoutAttempt.v1',REPEAT_ORDER_WINDOW_MS=2*60*60*1000;
+const CHECKOUT_ATTEMPT_STATES=['sending','uncertain','exists','done','rejected'];
+let checkoutAttemptStore=checkoutAttemptStorage(),checkoutAttempt=loadCheckoutAttempt();
+function checkoutAttemptStorage(){
+ try{
+  const store=window.sessionStorage,probe='pop.checkoutAttempt.probe';
+  store.setItem(probe,'1');
+  store.removeItem(probe);
+  return store;
+ }catch{return null}
+}
+function orderNumberOf(value){
+ if(typeof value==='number'&&Number.isSafeInteger(value)&&value>=0)return String(value);
+ return typeof value==='string'&&/^\d{1,19}$/.test(value)?value:null;
+}
+function validCheckoutAttempt(a){
+ return !!a&&typeof a==='object'
+  &&typeof a.requestId==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(a.requestId)
+  &&typeof a.cartSignature==='string'&&CHECKOUT_ATTEMPT_STATES.includes(a.state)
+  &&typeof a.updatedAt==='number'&&Number.isFinite(a.updatedAt)
+  &&(a.orderNumber===undefined||orderNumberOf(a.orderNumber)===a.orderNumber);
+}
+function loadCheckoutAttempt(){
+ if(!checkoutAttemptStore)return null;
+ try{
+  const saved=JSON.parse(checkoutAttemptStore.getItem(CHECKOUT_ATTEMPT_KEY));
+  return validCheckoutAttempt(saved)?saved:null;
+ }catch{return null}
+}
+function saveCheckoutAttempt(attempt){
+ const record={requestId:attempt.requestId,cartSignature:attempt.cartSignature,state:attempt.state,updatedAt:Date.now()};
+ if(attempt.orderNumber!==undefined)record.orderNumber=attempt.orderNumber;
+ checkoutAttempt=record;
+ if(checkoutAttemptStore){
+  try{checkoutAttemptStore.setItem(CHECKOUT_ATTEMPT_KEY,JSON.stringify(record))}catch{checkoutAttemptStore=null}
+ }
+ return record;
+}
+function checkoutCartSignature(){
+ const lines=new Map();
+ cart.forEach(item=>{
+  const choices=item.options.filter(o=>o.group!=='addons').map(o=>`${o.group}=${o.name}`).sort();
+  const addons=item.options.filter(o=>o.group==='addons').map(o=>o.name).sort();
+  const key=JSON.stringify([item.productId,choices,addons]);
+  lines.set(key,(lines.get(key)||0)+item.q);
+ });
+ return JSON.stringify([...lines].sort(([a],[b])=>a<b?-1:a>b?1:0));
+}
+function newCheckoutRequestId(){
+ const c=window.crypto;
+ if(c&&typeof c.randomUUID==='function')return c.randomUUID().toLowerCase();
+ const b=new Uint8Array(16);
+ c.getRandomValues(b);
+ b[6]=b[6]&15|64;
+ b[8]=b[8]&63|128;
+ const h=[...b].map(x=>x.toString(16).padStart(2,'0')).join('');
+ return `${h.slice(0,8)}-${h.slice(8,12)}-${h.slice(12,16)}-${h.slice(16,20)}-${h.slice(20)}`;
+}
+const orderLabel=number=>number?`Order #${number}`:'An order';
+// Which request key this press of "Place order" uses; null sends nothing.
+// A new key is made only when there is no open attempt, after a definite
+// rejection, after a completed order, or when the customer confirms a
+// separate new order. An unconfirmed attempt is never dropped silently.
+function chooseCheckoutAttempt(signature){
+ const last=checkoutAttempt;
+ const fresh=()=>({requestId:newCheckoutRequestId(),cartSignature:signature,reused:false});
+ if(!last||last.state==='rejected')return fresh();
+ if(last.state==='sending'||last.state==='uncertain'){
+  if(last.cartSignature===signature)return{requestId:last.requestId,cartSignature:signature,reused:true};
+  return window.confirm("Your earlier order attempt may already have been placed. Place these items as a separate new order?")?fresh():null;
+ }
+ if(last.state==='exists'){
+  return window.confirm(`${orderLabel(last.orderNumber)} was already placed from this checkout. Place a separate new order?`)?fresh():null;
+ }
+ if(last.cartSignature===signature&&Date.now()-last.updatedAt<REPEAT_ORDER_WINDOW_MS){
+  return window.confirm(`You already placed ${orderLabel(last.orderNumber).toLowerCase()} with these items. Place another identical order?`)?fresh():null;
+ }
+ return fresh();
+}
+function checkoutMemoryOnlyNote(){
+ return checkoutAttemptStore?'':' This browser is not saving the attempt, so keep this page open: after a refresh, ordering again could create a duplicate.';
+}
+function restoreCheckoutAttempt(){
+ const last=checkoutAttempt;
+ if(!last)return;
+ if(last.state==='sending'||last.state==='uncertain'){
+  if(last.state==='sending')saveCheckoutAttempt({...last,state:'uncertain'});
+  checkoutUncertain=true;
+  setCheckoutMessage("An earlier order attempt from this tab may already have been placed. To check, add the same items and press Place order: they will not be ordered twice.");
+ }else if((last.state==='done'||last.state==='exists')&&last.orderNumber&&Date.now()-last.updatedAt<REPEAT_ORDER_WINDOW_MS){
+  setCheckoutMessage(`Your last order from this tab was #${last.orderNumber}.`,true);
+ }
+}
 async function placeOrder(){
  if(checkoutSubmitting)return;
  const details=checkoutDetails();
  if(!details)return;
+ let attempt;
+ try{attempt=chooseCheckoutAttempt(checkoutCartSignature())}
+ catch{setCheckoutMessage('This browser cannot place a protected online order. Please order on WhatsApp instead.');return}
+ if(!attempt)return;
  const apiButton=$('apiOrderButton'),whatsappButton=$('whatsappOrderButton');
  const payload={
   customer:{name:details.name,phone:details.phone},
@@ -586,6 +689,13 @@ async function placeOrder(){
   requestTimedOut=true;
   controller.abort();
  },30000);
+ // Recorded before the request starts, so a refresh mid-request still knows
+ // this attempt and its key.
+ saveCheckoutAttempt({...attempt,state:'sending'});
+ const uncertain=message=>{
+  saveCheckoutAttempt({...attempt,state:'uncertain'});
+  setUncertainCheckoutMessage(`${message} Press Place order again with the same items to check: they will not be ordered twice.${checkoutMemoryOnlyNote()}`);
+ };
  checkoutSubmitting=true;
  apiButton.disabled=true;
  whatsappButton.disabled=true;
@@ -593,34 +703,56 @@ async function placeOrder(){
  try{
   const response=await fetch('/api/orders',{
    method:'POST',
-   headers:{'Content-Type':'application/json'},
+   headers:{'Content-Type':'application/json','Idempotency-Key':attempt.requestId},
    body:JSON.stringify(payload),
    signal:controller.signal
   });
-  const result=await response.json();
-  if(!response.ok){
-   if(response.status>=500){
-    setUncertainCheckoutMessage("The server returned an error, so the order status is uncertain. Your cart is unchanged.");
-   }else{
-    const reason=result&&typeof result.error==='string'?` ${result.error}`:'';
-    setCheckoutMessage(`Order was rejected.${reason} Your cart is unchanged.`);
+  let result=null;
+  try{result=await response.json()}catch{result=null}
+  if(response.status===409){
+   const number=orderNumberOf(result&&result.order&&result.order.orderNumber);
+   if(result&&result.code==='ORDER_ALREADY_PLACED'&&number){
+    saveCheckoutAttempt({...attempt,state:'exists',orderNumber:number});
+    if(attempt.reused)checkoutUncertain=false;
+    setCheckoutMessage(`Order #${number} was already placed from this checkout, with different details. Contact POP to change it. Your cart is unchanged.`);
+    return;
    }
+   uncertain("The order status could not be confirmed. Your cart is unchanged.");
+   return;
+  }
+  if(response.status===400){
+   // Nothing was created by this request. A retried attempt stays open,
+   // because its earlier request may still have created the order.
+   saveCheckoutAttempt({...attempt,state:attempt.reused?'uncertain':'rejected'});
+   const reason=result&&typeof result.error==='string'?` ${result.error}`:'';
+   setCheckoutMessage(`Order was rejected.${reason} Your cart is unchanged.`);
+   return;
+  }
+  if(!response.ok){
+   uncertain(response.status>=500
+    ? "The server returned an error, so the order status is uncertain. Your cart is unchanged."
+    : "The order status could not be confirmed. Your cart is unchanged.");
    return;
   }
   const order=result&&result.order;
-  if(!order||order.orderNumber===undefined||order.orderNumber===null){
-   setUncertainCheckoutMessage("The response did not confirm an order number. Your cart is unchanged.");
+  const number=orderNumberOf(order&&order.orderNumber);
+  if(!number){
+   uncertain("The response did not confirm an order number. Your cart is unchanged.");
    return;
   }
+  saveCheckoutAttempt({...attempt,state:'done',orderNumber:number});
+  if(attempt.reused)checkoutUncertain=false;
   cart=[];
   upCart();
   if(checkoutUncertain){
-   setCheckoutMessage(`Order #${order.orderNumber} was confirmed, but an earlier order attempt is still unconfirmed. Contact POP before retrying or using WhatsApp.`);
+   setCheckoutMessage(`Order #${number} was confirmed, but an earlier order attempt is still unconfirmed. Contact POP before using WhatsApp.`);
+  }else if(result.replayed===true){
+   setCheckoutMessage(`Order #${number} is confirmed. It had already been placed, so it was not ordered twice.`,true);
   }else{
-   setCheckoutMessage(`Order #${order.orderNumber} placed successfully.`,true);
+   setCheckoutMessage(`Order #${number} placed successfully.`,true);
   }
  }catch{
-  setUncertainCheckoutMessage(requestTimedOut
+  uncertain(requestTimedOut
    ? "The request timed out. The order status is uncertain, and your cart is unchanged."
    : "No response was received, so the order status is uncertain. Your cart is unchanged.");
  }finally{
@@ -656,7 +788,7 @@ $('drawer').innerHTML=`<button class="x" onclick="closeAll()">✕</button><h3>Yo
 <button type="button" class="btn pri" id="apiOrderButton" style="width:100%;justify-content:center" onclick="placeOrder()">Place order</button>
 <button type="button" class="btn" id="whatsappOrderButton" style="width:100%;justify-content:center" onclick="placeOrderOnWhatsApp()">Place order on WhatsApp</button>
 </div>`;
-drawMenu();upCart();
+drawMenu();upCart();restoreCheckoutAttempt();
 
 const O=[
 ["Bangalore",[

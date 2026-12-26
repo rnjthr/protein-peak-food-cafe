@@ -62,7 +62,9 @@ function m1Body(name) {
 test("M2 is one new timestamped migration after M1, in one transaction", () => {
   const files = fs.readdirSync(MIGRATIONS).filter((name) => name.endsWith(".sql")).sort();
   assert.match(FILE, /^\d{14}_[a-z0-9_]+\.sql$/);
-  assert.equal(files.at(-1), FILE, "sorts after every existing migration");
+  const M3_FILE = "20261226120000_guest_order_idempotency.sql";
+  assert.ok(files.indexOf(FILE) >= 0 && files.indexOf(FILE) < files.indexOf(M3_FILE), "runs before M3 (guest-order idempotency)");
+  assert.ok(files.filter((name) => name !== FILE && name !== M3_FILE).every((name) => name < FILE), "sorts after every other existing migration");
   assert.ok(files.indexOf(M1_FILE) >= 0 && files.indexOf(M1_FILE) < files.indexOf(FILE), "runs after M1");
   assert.equal(new Set(files.map((name) => name.slice(0, 14))).size, files.length, "timestamp is unique");
   assert.match(SQL.trim(), /^BEGIN;/);
