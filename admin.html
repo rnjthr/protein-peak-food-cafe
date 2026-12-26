@@ -370,6 +370,33 @@
       .data-table td > * { justify-self: start; text-align: left; }
       .data-table td::before { content: attr(data-label); color: var(--muted); font-size: .76rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; }
       .col-wide { min-width: 0; }
+      /* Order cards: Overview > Recent orders and Orders only. Cells are placed by their
+         data-label; Customers, Payments and the order dialog keep the stacked rows above. */
+      :is([data-section-id="overview"], [data-section-id="orders"]) .data-table { padding: .6rem; background: var(--cream-soft); }
+      :is([data-section-id="overview"], [data-section-id="orders"]) .data-table tbody { display: flex; flex-direction: column; gap: .6rem; }
+      :is([data-section-id="overview"], [data-section-id="orders"]) .data-table tbody tr {
+        display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: .3rem .75rem;
+        padding: .8rem .9rem; border: 1px solid var(--border); border-radius: .65rem; background: var(--surface);
+      }
+      :is([data-section-id="overview"], [data-section-id="orders"]) .data-table tbody tr:hover { background: #fbf9f4; }
+      [data-section-id="overview"] .data-table tbody tr { grid-template-areas: "order status" "customer customer" "items items" "created amount"; }
+      [data-section-id="orders"] .data-table tbody tr { grid-template-areas: "order status" "customer customer" "items items" "phone qty" "type time" "created amount"; }
+      :is([data-section-id="overview"], [data-section-id="orders"]) .data-table td { display: block; min-width: 0; padding: 0; overflow-wrap: anywhere; }
+      :is([data-section-id="overview"], [data-section-id="orders"]) .data-table td::before { content: none; }
+      :is([data-section-id="overview"], [data-section-id="orders"]) .data-table td[data-label="Order"] { grid-area: order; font-size: 1rem; }
+      :is([data-section-id="overview"], [data-section-id="orders"]) .data-table td[data-label="Order"] .link-button { color: var(--green); }
+      :is([data-section-id="overview"], [data-section-id="orders"]) .data-table td[data-label="Status"] { grid-area: status; text-align: right !important; }
+      :is([data-section-id="overview"], [data-section-id="orders"]) .data-table td[data-label="Customer"] { grid-area: customer; margin-top: .15rem; color: var(--ink); font-size: .95rem; font-weight: 700; }
+      :is([data-section-id="overview"], [data-section-id="orders"]) .data-table td[data-label="Items"] { grid-area: items; color: var(--muted); font-size: .85rem; }
+      :is([data-section-id="overview"], [data-section-id="orders"]) .data-table td[data-label="Phone"] { grid-area: phone; }
+      :is([data-section-id="overview"], [data-section-id="orders"]) .data-table td[data-label="Qty"] { grid-area: qty; }
+      :is([data-section-id="overview"], [data-section-id="orders"]) .data-table td[data-label="Type"] { grid-area: type; }
+      :is([data-section-id="overview"], [data-section-id="orders"]) .data-table td[data-label="Preferred time"] { grid-area: time; }
+      :is([data-section-id="overview"], [data-section-id="orders"]) .data-table td:is([data-label="Phone"], [data-label="Qty"], [data-label="Type"], [data-label="Preferred time"]) { font-size: .85rem; }
+      :is([data-section-id="overview"], [data-section-id="orders"]) .data-table td:is([data-label="Phone"], [data-label="Qty"], [data-label="Type"], [data-label="Preferred time"])::before { content: attr(data-label); display: block; font-size: .66rem; }
+      :is([data-section-id="overview"], [data-section-id="orders"]) .data-table td:is([data-label="Phone"], [data-label="Qty"]) { margin-top: .3rem; padding-top: .5rem; border-top: 1px solid #f0ece3; }
+      :is([data-section-id="overview"], [data-section-id="orders"]) .data-table td[data-label="Created"] { grid-area: created; margin-top: .2rem; color: var(--muted); font-size: .8rem; }
+      :is([data-section-id="overview"], [data-section-id="orders"]) .data-table td:is([data-label="Amount"], [data-label="Total"]) { grid-area: amount; margin-top: .2rem; text-align: right !important; font-weight: 700; font-variant-numeric: tabular-nums; }
       .pager { justify-content: center; text-align: center; }
       .detail-list { grid-template-columns: 1fr; gap: .1rem; }
       .detail-list dd { margin-bottom: .45rem; }
