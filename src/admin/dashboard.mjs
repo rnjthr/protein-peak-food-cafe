@@ -1,4 +1,5 @@
-// The read-only admin dashboard shown after the server confirms admin access.
+// The admin dashboard shown after the server confirms admin access. It only
+// reads, except for order status changes made from the order dialog.
 //
 // One section is visible at a time. A section is created and loaded the first
 // time it is opened, then kept (hidden) so its filters and page survive
@@ -66,6 +67,13 @@ export function createDashboard({ root, nav, userLabel, api }) {
     if (focus && current.focus) current.focus();
   }
 
+  // After an order status change: reload every section already opened, so
+  // lists, counts and badges show the new status. Filters and pages are kept.
+  function reloadSections() {
+    if (!mounted) return;
+    for (const created of sections.values()) created.load();
+  }
+
   // Removes every piece of customer data from the page.
   function destroy() {
     if (detail) detail.close();
@@ -92,7 +100,7 @@ export function createDashboard({ root, nav, userLabel, api }) {
       userLabel.textContent = (user && user.email) || "Administrator";
       // The label may be truncated with an ellipsis; expose the full value on hover.
       userLabel.title = userLabel.textContent;
-      detail = createOrderDetail({ api, host: root });
+      detail = createOrderDetail({ api, host: root, onOrderChanged: reloadSections });
       mounted = true;
       navigate(DEFAULT_SECTION);
     },

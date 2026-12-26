@@ -71,10 +71,19 @@ function fixtures(overrides = {}) {
   };
 }
 
-function fakeApi(responses = fixtures()) {
+// postImpl(pathname, payload): the answer to a status change; without it any
+// write fails the test.
+function fakeApi(responses = fixtures(), postImpl = null) {
   const calls = [];
+  const posts = [];
   return {
     calls,
+    posts,
+    async post(pathname, payload) {
+      posts.push({ path: pathname, payload });
+      if (!postImpl) throw new Error(`unexpected write to ${pathname}`);
+      return postImpl(pathname, payload);
+    },
     async get(pathname, params = {}) {
       calls.push({ path: pathname, params });
       const response = responses[pathname];
@@ -561,5 +570,270 @@ test("section modules add children only through the null-safe helpers", () => {
   for (const name of fs.readdirSync(dir).filter((file) => file.endsWith(".mjs") && file !== "dom.mjs")) {
     const source = fs.readFileSync(path.join(dir, name), "utf8");
     assert.doesNotMatch(source, /\.append\(|\.replaceChildren\([^)]/, `${name} must use append()/fill() from dom.mjs`);
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Order status changes from the order dialog
+// ---------------------------------------------------------------------------
+
+const DETAIL_PATH = `/api/admin/orders/${id(2)}`;
+
+function deferred() {
+  let resolve;
+  let reject;
+  const promise = new Promise((res, rej) => { resolve = res; reject = rej; });
+  return { promise, resolve, reject };
+}
+
+function inputEvent() {
+  return { type: "input", bubbles: true, target: null, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } };
+}
+
+// Opens order #2 from the Customers section. post(payload, state) answers the
+// status change; state.order is what the detail endpoint returns next.
+async function openStatusDialog({ order = {}, post = null } = {}) {
+  const state = {
+    order: { ...orderRow(2), paymentRecords: [], paymentRecordsComplete: true, itemsComplete: true, ...order },
+  };
+  const responses = fixtures({ [DETAIL_PATH]: () => ({ ok: true, order: state.order }) });
+  const api = fakeApi(responses, post ? (pathname, payload) => post(payload, state) : null);
+  const mounted = await mountDashboard(api);
+  mounted.navButton("customers").click();
+  await flush();
+  mounted.root.querySelector('section[data-section-id="customers"] button.chip').click();
+  await flush();
+  const dialog = mounted.root.querySelector("dialog.order-dialog");
+  const panel = () => dialog.querySelector("section.status-change");
+  const buttonNamed = (text) => panel().querySelectorAll("button").find((b) => b.textContent === text) || null;
+  return { ...mounted, api, state, dialog, panel, buttonNamed };
+}
+
+// A successful change: the next detail read shows the new status.
+const succeed = (payload, state) => {
+  state.order = { ...state.order, order_status: payload.newStatus, updated_at: "2026-12-26T09:00:00.000Z" };
+  return { ok: true, order: { id: payload.orderId, orderStatus: payload.newStatus, updatedAt: "2026-12-26T09:00:00.000Z", historyId: id(800), auditId: id(801) } };
+};
+
+async function apiError(status, message, code) {
+  const { AdminApiError } = await import("../src/admin/api-client.mjs");
+  return new AdminApiError(status, message, code);
+}
+
+test("status-actions mirrors the migration's transitions and the reason rule", async () => {
+  const { NEXT_STATUS, FINAL_STATUSES, statusActions, isValidReason, reasonLength } = await import("../src/admin/status-actions.mjs");
+  const migration = fs.readFileSync(path.join(ROOT, "supabase", "migrations", "20261222120000_admin_order_status_rpc.sql"), "utf8");
+  const block = migration.slice(migration.indexOf("v_next_status := CASE v_current_status"), migration.indexOf("ELSE NULL"));
+  const transitions = Object.fromEntries([...block.matchAll(/WHEN '([a-z]+)' THEN '([a-z]+)'/g)].map((m) => [m[1], m[2]]));
+  assert.deepEqual(NEXT_STATUS, transitions);
+  assert.deepEqual([...FINAL_STATUSES].sort(), ["cancelled", "completed"]);
+  assert.deepEqual(statusActions("ready"), { kind: "open", next: "completed", nextLabel: "Mark as Completed" });
+  assert.deepEqual(statusActions("cancelled"), { kind: "final" });
+  assert.deepEqual(statusActions("shipped"), { kind: "unknown" });
+  assert.equal(isValidReason("  ab  "), false);
+  assert.equal(isValidReason("  abc  "), true);
+  assert.equal(isValidReason("x".repeat(500)), true);
+  assert.equal(isValidReason("x".repeat(501)), false);
+  assert.equal(reasonLength("😀😀😀"), 3, "characters are counted as the database counts them");
+  assert.equal(isValidReason(null), false);
+});
+
+test("the dialog offers the next step and cancellation for open orders, and nothing for final ones", async () => {
+  const expected = {
+    pending: "Mark as Confirmed",
+    confirmed: "Mark as Preparing",
+    preparing: "Mark as Ready",
+    ready: "Mark as Completed",
+  };
+  for (const [status, nextLabel] of Object.entries(expected)) {
+    const { panel, buttonNamed } = await openStatusDialog({ order: { order_status: status } });
+    assert.ok(panel(), status);
+    assert.ok(buttonNamed(nextLabel), `${status}: ${nextLabel}`);
+    assert.ok(buttonNamed("Cancel order…"), `${status} can be cancelled`);
+    assert.equal(buttonNamed(nextLabel).disabled, false);
+  }
+  for (const status of ["completed", "cancelled"]) {
+    const { panel, dialog } = await openStatusDialog({ order: { order_status: status } });
+    assert.match(visibleText(panel()), /can no longer change/);
+    assert.equal(panel().querySelectorAll("button").length, 0, status);
+    assert.doesNotMatch(visibleText(dialog), /Status changes are not available/);
+  }
+});
+
+test("one click moves the order forward, then the dialog and the open sections reload", async () => {
+  const { api, dialog, panel, buttonNamed } = await openStatusDialog({ post: succeed });
+  const overviewBefore = api.calls.filter((c) => c.path === "/api/admin/overview").length;
+  const customersBefore = api.calls.filter((c) => c.path === "/api/admin/customers").length;
+  buttonNamed("Mark as Confirmed").click();
+  await flush();
+  assert.equal(api.posts.length, 1);
+  assert.deepEqual(api.posts[0], {
+    path: "/api/admin/order-status",
+    payload: { orderId: id(2), expectedStatus: "pending", newStatus: "confirmed" },
+  });
+  assert.equal(Object.hasOwn(api.posts[0].payload, "reason"), false, "no reason for a forward step");
+  assert.match(visibleText(panel()), /Order #2 is now Confirmed\./);
+  assert.match(visibleText(dialog.querySelector(".dialog-status")), /Confirmed/);
+  assert.ok(buttonNamed("Mark as Preparing"), "the next step is offered from the new status");
+  assert.ok(api.calls.filter((c) => c.path === "/api/admin/overview").length > overviewBefore, "overview reloaded");
+  assert.ok(api.calls.filter((c) => c.path === "/api/admin/customers").length > customersBefore, "customers reloaded");
+  assert.equal(api.calls.filter((c) => c.path === "/api/admin/payments").length, 0, "sections never opened are not loaded");
+});
+
+test("a change in progress disables the controls and sends one request only", async () => {
+  const pending = deferred();
+  const { api, panel, buttonNamed } = await openStatusDialog({ post: () => pending.promise });
+  const next = buttonNamed("Mark as Confirmed");
+  next.click();
+  next.click();
+  await flush();
+  assert.equal(api.posts.length, 1);
+  assert.equal(next.disabled, true);
+  assert.equal(next.textContent, "Updating…");
+  assert.equal(buttonNamed("Cancel order…").disabled, true);
+  assert.equal(panel().getAttribute("aria-busy"), "true");
+  buttonNamed("Cancel order…").click();
+  assert.equal(panel().querySelector("form.cancel-form").hidden, true, "cancellation cannot start while saving");
+  pending.resolve({ ok: true, order: { orderStatus: "confirmed" } });
+  await flush();
+  assert.equal(api.posts.length, 1);
+});
+
+test("cancellation needs a reason of 3 to 500 characters after trimming and sends it as typed", async () => {
+  const { api, panel, buttonNamed } = await openStatusDialog({ order: { order_status: "ready" }, post: succeed });
+  buttonNamed("Cancel order…").click();
+  const form = panel().querySelector("form.cancel-form");
+  const reason = form.querySelector("textarea");
+  const confirm = buttonNamed("Confirm cancellation");
+  assert.equal(form.hidden, false);
+  assert.equal(reason.getAttribute("maxlength"), "500");
+  assert.equal(confirm.disabled, true, "no reason yet");
+  for (const text of ["ab", "   ab   ", "      "]) {
+    reason.value = text;
+    reason.dispatchEvent(inputEvent());
+    assert.equal(confirm.disabled, true, JSON.stringify(text));
+  }
+  confirm.click();
+  assert.equal(api.posts.length, 0, "a disabled button sends nothing");
+  form.dispatchEvent({ type: "submit", bubbles: true, preventDefault() {} });
+  assert.equal(api.posts.length, 0, "submitting the form with a short reason sends nothing");
+
+  reason.value = "  Customer called to cancel  ";
+  reason.dispatchEvent(inputEvent());
+  assert.equal(confirm.disabled, false);
+  assert.match(visibleText(form), /25 \/ 500 characters/);
+  confirm.click();
+  await flush();
+  assert.equal(api.posts.length, 1);
+  assert.deepEqual(api.posts[0].payload, {
+    orderId: id(2), expectedStatus: "ready", newStatus: "cancelled", reason: "  Customer called to cancel  ",
+  });
+  assert.match(visibleText(panel()), /Order #2 is now Cancelled\./);
+  assert.match(visibleText(panel()), /can no longer change/);
+});
+
+test("Keep order closes the cancellation form without sending anything", async () => {
+  const { api, panel, buttonNamed } = await openStatusDialog({ post: succeed });
+  buttonNamed("Cancel order…").click();
+  buttonNamed("Keep order").click();
+  assert.equal(panel().querySelector("form.cancel-form").hidden, true);
+  assert.equal(buttonNamed("Mark as Confirmed").closest("div").hidden, false);
+  assert.equal(api.posts.length, 0);
+});
+
+test("409 and 404 show the server message with Reload order, and reload rereads the order", async () => {
+  for (const [status, code, message] of [
+    [409, "PX409", "The order status has changed; reload the order"],
+    [409, "PX409", "The order is being changed by someone else; reload and try again"],
+    [404, "PX404", "Order not found"],
+  ]) {
+    const error = await apiError(status, message, code);
+    const { api, panel, buttonNamed } = await openStatusDialog({ post: () => { throw error; } });
+    const overviewBefore = api.calls.filter((c) => c.path === "/api/admin/overview").length;
+    buttonNamed("Mark as Confirmed").click();
+    await flush();
+    assert.match(visibleText(panel()), new RegExp(message.replace(/[.;]/g, "\\$&")));
+    assert.ok(panel().querySelector('[role="alert"]'));
+    assert.equal(buttonNamed("Mark as Confirmed").disabled, false, "controls are usable again");
+    assert.ok(api.calls.filter((c) => c.path === "/api/admin/overview").length > overviewBefore, "lists reload");
+    const reads = api.calls.filter((c) => c.path === DETAIL_PATH).length;
+    buttonNamed("Reload order").click();
+    await flush();
+    assert.equal(api.calls.filter((c) => c.path === DETAIL_PATH).length, reads + 1);
+    assert.equal(api.posts.length, 1, "never retried automatically");
+  }
+});
+
+test("422 keeps the cancellation form and the typed reason, with the server message", async () => {
+  const error = await apiError(422, "A cancellation reason of 3 to 500 characters is required", "PX422");
+  const { panel, buttonNamed } = await openStatusDialog({ post: () => { throw error; } });
+  buttonNamed("Cancel order…").click();
+  const reason = panel().querySelector("textarea");
+  reason.value = "Duplicate order";
+  reason.dispatchEvent(inputEvent());
+  buttonNamed("Confirm cancellation").click();
+  await flush();
+  assert.match(visibleText(panel()), /A cancellation reason of 3 to 500 characters is required/);
+  assert.equal(panel().querySelector("form.cancel-form").hidden, false);
+  assert.equal(reason.value, "Duplicate order");
+  assert.equal(buttonNamed("Confirm cancellation").disabled, false);
+  assert.equal(buttonNamed("Reload order"), null);
+});
+
+test("401, 403 and unconfirmed failures show safe messages; only unconfirmed ones offer Reload", async () => {
+  for (const [status, message, reload] of [
+    [401, "Your session has ended. Please sign in again.", false],
+    [403, "Admin access is required.", false],
+    [0, "Could not confirm the change. Reload the order to see its current status.", true],
+    [500, "Could not confirm the change. Reload the order to see its current status.", true],
+  ]) {
+    const error = await apiError(status, message);
+    const { panel, buttonNamed } = await openStatusDialog({ post: () => { throw error; } });
+    buttonNamed("Mark as Confirmed").click();
+    await flush();
+    assert.match(visibleText(panel()), new RegExp(message.replace(/\./g, "\\.")), String(status));
+    assert.equal(Boolean(buttonNamed("Reload order")), reload, String(status));
+  }
+});
+
+test("an order whose items do not add up can only be cancelled", async () => {
+  const { panel, buttonNamed } = await openStatusDialog({
+    order: { items: [], subtotal_paise: 14700, total_paise: 14700 },
+  });
+  assert.equal(buttonNamed("Mark as Confirmed").disabled, true);
+  assert.match(visibleText(panel()), /Only cancellation is allowed until the items are corrected/);
+  assert.equal(buttonNamed("Cancel order…").disabled, false);
+});
+
+test("a result arriving after the dialog closed is not shown, but the lists still reload", async () => {
+  const pending = deferred();
+  const { api, dialog, buttonNamed } = await openStatusDialog({ post: () => pending.promise });
+  buttonNamed("Mark as Confirmed").click();
+  await flush();
+  dialog.querySelector(".dialog-header button").click();
+  assert.equal(dialog.open, false);
+  const reads = api.calls.filter((c) => c.path === DETAIL_PATH).length;
+  const overviewBefore = api.calls.filter((c) => c.path === "/api/admin/overview").length;
+  pending.resolve({ ok: true, order: { orderStatus: "confirmed" } });
+  await flush();
+  assert.equal(api.calls.filter((c) => c.path === DETAIL_PATH).length, reads, "the closed dialog does not reload");
+  assert.equal(dialog.querySelector("section.status-change"), null);
+  assert.ok(api.calls.filter((c) => c.path === "/api/admin/overview").length > overviewBefore);
+});
+
+test("the status controls never show null or undefined, and reason text is never parsed as HTML", async () => {
+  const error = await apiError(422, "<b>not bold</b>", "PX422");
+  const { panel, buttonNamed } = await openStatusDialog({ post: () => { throw error; } });
+  assert.doesNotMatch(visibleText(panel()), /\bnull\b|\bundefined\b|NaN/);
+  buttonNamed("Mark as Confirmed").click();
+  await flush();
+  assert.match(visibleText(panel()), /<b>not bold<\/b>/);
+  assert.equal(panel().querySelector("b"), null);
+});
+
+test("admin.html styles the status controls with the existing button design", () => {
+  const html = fs.readFileSync(path.join(ROOT, "admin.html"), "utf8");
+  for (const rule of [".status-change {", ".status-change-buttons {", ".cancel-form textarea {", ".btn-danger {"]) {
+    assert.ok(html.includes(rule), rule);
   }
 });

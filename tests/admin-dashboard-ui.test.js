@@ -189,6 +189,97 @@ test("the API client fails safely without a token, offline, or for non-admin pat
   assert.equal(fetched, false);
 });
 
+test("post() sends JSON with the token to the order-status endpoint and never caches", async () => {
+  const { createAdminApi } = await loadApi();
+  const calls = [];
+  const response = { ok: true, order: { id: "o1", orderStatus: "confirmed" } };
+  const api = createAdminApi({ getAccessToken: async () => TOKEN, fetchImpl: fakeFetch(200, response, calls) });
+  const payload = { orderId: "o1", expectedStatus: "pending", newStatus: "confirmed" };
+  assert.deepEqual(await api.post("/api/admin/order-status", payload), response);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, "/api/admin/order-status");
+  assert.equal(calls[0].init.method, "POST");
+  assert.equal(calls[0].init.headers.Authorization, `Bearer ${TOKEN}`);
+  assert.equal(calls[0].init.headers["Content-Type"], "application/json");
+  assert.equal(calls[0].init.cache, "no-store");
+  assert.equal(calls[0].init.credentials, "same-origin");
+  assert.deepEqual(JSON.parse(calls[0].init.body), payload);
+});
+
+test("post() refuses every path except the order-status endpoint", async () => {
+  const { createAdminApi } = await loadApi();
+  let fetched = false;
+  const api = createAdminApi({ getAccessToken: async () => TOKEN, fetchImpl: async () => { fetched = true; } });
+  for (const pathname of ["/api/admin/orders", "/api/orders", "/api/admin/order-status/", "https://example.invalid/api/admin/order-status", "/api/admin/order-status?x=1"]) {
+    await assert.rejects(api.post(pathname, {}), (error) => error.status === 0, pathname);
+  }
+  assert.equal(fetched, false);
+});
+
+test("post() reports 401/403 to the page and keeps the server message for 400, 404, 409, 415 and 422", async () => {
+  const { createAdminApi, AdminApiError } = await loadApi();
+  const failures = [];
+  const make = (status, body) => createAdminApi({
+    getAccessToken: async () => TOKEN,
+    fetchImpl: fakeFetch(status, body),
+    onAuthFailure: (code) => failures.push(code),
+  });
+  await assert.rejects(make(401, { ok: false, error: "x" }).post("/api/admin/order-status", {}),
+    (error) => error instanceof AdminApiError && error.status === 401 && /session has ended/.test(error.message));
+  await assert.rejects(make(403, { ok: false, error: "x" }).post("/api/admin/order-status", {}),
+    (error) => error.status === 403 && error.message === "Admin access is required.");
+  assert.deepEqual(failures, [401, 403]);
+
+  for (const [status, code, message] of [
+    [400, undefined, "orderId must be a valid id."],
+    [404, "PX404", "Order not found"],
+    [409, "PX409", "The order status has changed; reload the order"],
+    [415, undefined, "Request body must be JSON."],
+    [422, "PX422", "A cancellation reason of 3 to 500 characters is required"],
+  ]) {
+    await assert.rejects(make(status, { ok: false, error: message, code }).post("/api/admin/order-status", {}),
+      (error) => error.status === status && error.message === message && error.code === (code || null), String(status));
+  }
+  assert.deepEqual(failures, [401, 403], "only 401/403 trigger a re-check");
+});
+
+test("post() never says nothing happened after a failure, timeout or unexpected answer", async () => {
+  const { createAdminApi } = await loadApi();
+  const unconfirmed = /Could not confirm the change\. Reload the order/;
+  const make = (fetchImpl) => createAdminApi({ getAccessToken: async () => TOKEN, fetchImpl });
+  await assert.rejects(make(fakeFetch(500, { ok: false, error: "internal detail" })).post("/api/admin/order-status", {}),
+    (error) => error.status === 500 && unconfirmed.test(error.message) && !error.message.includes("internal"));
+  await assert.rejects(make(fakeFetch(200, { ok: false })).post("/api/admin/order-status", {}),
+    (error) => unconfirmed.test(error.message));
+  await assert.rejects(make(fakeFetch(422, null)).post("/api/admin/order-status", {}),
+    (error) => error.status === 422 && unconfirmed.test(error.message));
+  await assert.rejects(make(async () => { throw new TypeError("Failed to fetch"); }).post("/api/admin/order-status", {}),
+    (error) => error.status === 0 && unconfirmed.test(error.message));
+
+  const slow = createAdminApi({
+    getAccessToken: async () => TOKEN,
+    timeoutMs: 5,
+    fetchImpl: (url, init) => new Promise((resolve, reject) => {
+      init.signal.addEventListener("abort", () => reject(new Error("aborted")));
+    }),
+  });
+  await assert.rejects(slow.post("/api/admin/order-status", {}), (error) => error.status === 0 && unconfirmed.test(error.message));
+});
+
+test("post() without a token reports the ended session and sends nothing", async () => {
+  const { createAdminApi } = await loadApi();
+  let fetched = false;
+  const failures = [];
+  const api = createAdminApi({
+    getAccessToken: async () => null,
+    fetchImpl: async () => { fetched = true; },
+    onAuthFailure: (code) => failures.push(code),
+  });
+  await assert.rejects(api.post("/api/admin/order-status", {}), (error) => error.status === 401);
+  assert.equal(fetched, false);
+  assert.deepEqual(failures, [401]);
+});
+
 // ---------------------------------------------------------------------------
 // Gate: refused data requests trigger a fresh access check
 // ---------------------------------------------------------------------------
@@ -235,15 +326,30 @@ test("dashboard modules insert data as text, never as HTML", () => {
   }
 });
 
-test("the dashboard only reads: no write requests or write controls", () => {
+test("the dashboard writes only order status changes, only through the API client", () => {
   for (const [name, source] of adminModules()) {
-    assert.doesNotMatch(source, /method:\s*["'](POST|PUT|PATCH|DELETE)["']/i, name);
-    assert.doesNotMatch(source, /\.(post|put|patch|delete)\s*\(/, name);
+    assert.doesNotMatch(source, /method:\s*["'](PUT|PATCH|DELETE)["']/i, name);
+    assert.doesNotMatch(source, /\.(put|patch|delete)\s*\(/, name);
     assert.doesNotMatch(source, /createClient|supabase-js|service_role/i, `${name} must not talk to Supabase directly`);
+    if (name !== "api-client.mjs") {
+      assert.doesNotMatch(source, /method:\s*["']POST["']/i, `${name} must not send requests itself`);
+      assert.doesNotMatch(source, /\bfetch\s*\(/, `${name} must not send requests itself`);
+    }
+    const posts = source.match(/\.post\s*\(/g) || [];
+    if (name === "order-detail.mjs") {
+      assert.equal(posts.length, 1, "the order dialog makes the only write");
+      assert.match(source, /api\.post\(ORDER_STATUS_PATH, payload\)/);
+      assert.match(source, /const ORDER_STATUS_PATH = "\/api\/admin\/order-status";/);
+    } else {
+      assert.equal(posts.length, 0, `${name} must not write`);
+    }
   }
   const api = read("src", "admin", "api-client.mjs");
   assert.match(api, /method: "GET"/);
-  assert.doesNotMatch(api, /export .*\b(post|put|patch|remove|update)\b/);
+  assert.equal((api.match(/method: "POST"/g) || []).length, 1);
+  assert.match(api, /export const ADMIN_WRITE_PATHS = Object\.freeze\(\["\/api\/admin\/order-status"\]\);/);
+  assert.match(api, /return \{ get, post \};/);
+  assert.doesNotMatch(api, /export .*\b(put|patch|remove|update)\b/);
 });
 
 test("labels never describe order value as revenue, profit or money collected", () => {
