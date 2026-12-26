@@ -407,11 +407,10 @@ Eat better. Crave more. Love every bite.</p>
  <div class="wrap">
   <span class="eyebrow">✦ Beyond the cafe</span>
   <h2>Bulk orders, commercial</h2>
-  <p class="sub">Ordering for a crowd, have a space for us, or want to join the crew? We're so down to work with you.</p>
+  <p class="sub">Ordering for a crowd or have a space for us? We're so down to work with you.</p>
   <div class="b3">
-   <div class="card"><div class="ic">📦</div><h3>Bulk Orders</h3><p>Rolls, burgers and shakes in bulk, packed and ready for your crowd.</p><ul><li>Corporates &amp; office orders</li><li>Events</li><li>House parties</li></ul><p class="note">For bulk orders, visit our Electronic City outlet.</p></div>
-   <div class="card" id="commercial"><div class="ic">🏢</div><h3>Commercial</h3><p>Got a commercial space, food court or tech park spot? Let's bring POP there. We lease spaces, we don't sell franchises.</p><ul><li>Food courts, malls &amp; tech parks</li><li>Landlords: lease your space to us</li><li>Commercial space enquiries</li></ul><p class="note">For commercial enquiries, visit our Electronic City outlet.</p></div>
-   <div class="card"><div class="ic">🧑‍🍳</div><h3>Careers</h3><p>Join a growing brand, in the kitchen, on the floor or in operations.</p><ul><li>Kitchen &amp; service crew</li><li>Outlet management</li><li>Warehouse &amp; operations</li><li>Training provided</li></ul><p class="note">For career enquiries, visit our Electronic City outlet.</p></div>
+   <div class="card"><div class="ic">📦</div><h3>Bulk Orders</h3><p>Rolls, burgers and shakes in bulk, packed and ready for your crowd.</p><ul><li>Corporates &amp; office orders</li><li>Events</li><li>House parties</li></ul><p class="note">For bulk orders, DM us on <a href="https://www.instagram.com/power_ofprotein/" style="text-decoration:underline">Instagram</a> or <a href="#contact" data-wa-link style="text-decoration:underline">WhatsApp</a>.</p></div>
+   <div class="card" id="commercial"><div class="ic">🏢</div><h3>Commercial</h3><p>Got a commercial space, food court or tech park spot? Let's bring POP there. We lease spaces, we don't sell franchises.</p><ul><li>Food courts, malls &amp; tech parks</li><li>Landlords: lease your space to us</li><li>Commercial space enquiries</li></ul><p class="note">For commercial enquiries, DM us on <a href="https://www.instagram.com/power_ofprotein/" style="text-decoration:underline">Instagram</a> or <a href="#contact" data-wa-link style="text-decoration:underline">WhatsApp</a>.</p></div>
   </div>
  </div>
 </section>
@@ -428,8 +427,8 @@ Eat better. Crave more. Love every bite.</p>
  <div class="wrap">
   <span class="eyebrow" style="background:var(--y);color:var(--ink)">✦ Contact</span>
   <h2>Get in touch</h2>
-  <p class="sub">Questions, feedback, bulk orders or partnership enquiries? Visit our Electronic City outlet to connect with the team.</p>
-  <div class="cta"><a class="btn" href="#outlets" style="color:#244C36">Visit an outlet 📍</a></div>
+  <p class="sub">Have questions about bulk orders or partnership enquiries? DM us on <a href="https://www.instagram.com/power_ofprotein/" style="text-decoration:underline">Instagram</a> or <a href="#contact" data-wa-link style="text-decoration:underline">WhatsApp</a>. You're also welcome at our Electronic City outlet.</p>
+  <div class="cta"><a class="btn" href="https://www.instagram.com/power_ofprotein/" style="color:#244C36">Instagram 📸</a><a class="btn" href="#outlets" style="color:#244C36">Visit an outlet 📍</a></div>
  </div>
 </section>
 
@@ -444,6 +443,7 @@ Eat better. Crave more. Love every bite.</p>
 // POP business WhatsApp number (temporary: 9019762771 with country code 91).
 // This is the only place the number is set; replace it here when the permanent number is ready.
 const WA="919019762771";
+document.querySelectorAll('a[data-wa-link]').forEach(a=>{a.href=`https://wa.me/${WA}`});
 /* option = [name, +price, kcal, protein, carbs, fat] */
 const G={
  base:{n:"Choose your oats",t:"one",o:[["Rolled oats",0,150,5,27,3],["Overnight oats",10,160,6,28,3],["Steel-cut oats",20,170,6,30,3]]},
@@ -792,18 +792,17 @@ drawMenu();upCart();restoreCheckoutAttempt();
 
 const O=[
 ["Bangalore",[
-["Infosys Limited","4.6 · 663","Electronic City Phase I, Electronic City, Doddathoguru, Karnataka 560100","Daily, 11 am – 11:30 pm","Dine-in · Pickup · Delivery","https://www.google.com/maps/place/Infosys+Limited,+Electronic+City+Phase+I,+Electronic+City,+Doddathoguru,+Karnataka+560100/@12.8417939,77.6631314,1438m/data=!3m1!1e3!4m9!1m2!2m1!1sinfosys+electronic+city!3m5!1s0x3bae6c8445e37e43:0xe47837fd96d9602a!8m2!3d12.8422128!4d77.6611529!16s%2Fg%2F11lsng16k7?entry=ttu&g_ep=EgoyMDI2MTExNi4wIKXMDSoASAFQAw%3D%3D"],
+["Infosys Limited","4.6 · 663","Electronic City Phase I, Electronic City, Doddathoguru, Karnataka 560100","Daily, 11 am – 11:30 pm","Dine-in · Pickup · Delivery","https://maps.app.goo.gl/xCz5ydk2wQYTzrRR9"],
 ]],
 ];
 document.getElementById('outs').innerHTML=O.map(([g,l])=>`<div class="group"><h3>${g}</h3><span>${l.length} outlet${l.length>1?'s':''}</span></div><div class="grid">`+l.map(([n,r,a,t,s,m])=>`<div class="card out"><h4>${n}</h4><div class="rate">★ ${r.split(' · ')[0]} · ${r.split(' · ')[1]} Google reviews</div><dl><dt>Address</dt><dd>${a}</dd><dt>Timings</dt><dd>${t}</dd><dt>Services</dt><dd>${s}</dd></dl><a class="go" href="${m||'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent('POP - '+n)}">Get directions →</a></div>`).join('')+`</div>`).join('');
 
 const F=[
 ["What is POP Power of Protein?","POP is all about making healthy eating exciting! Think delicious, protein-packed food, fresh ingredients and flavors that'll keep you coming back for more."],
-["Who founded POP?","POP was founded to make high-protein food delicious, accessible and exciting."],
+["Who founded POP?",""],
 // ["Do you offer franchises?","No. POP outlets are owned and operated by us. We don't sell franchises."],
-["How do I place a large office order?","For bulk-order enquiries, visit our Electronic City outlet with the number of people, items, date, time and delivery location."],
-["Can I customise my order?","Fruit Fusion can be customised with peanut butter or chocolate butter, and honey or chocolate syrup."],
-["When are we going on a date??","?"],
+["How do I place a large office order?",`Planning a large office order? DM us on <a href="https://www.instagram.com/power_ofprotein/" style="text-decoration:underline">Instagram</a> or <a href="https://wa.me/${WA}" style="text-decoration:underline">WhatsApp</a> with the number of people, items, date, time and delivery location. We'll get back to you to discuss the details.`],
+["Can I customise my order?","Of course! Tell us how you'd like your order, and we'll do our best to make it your way."],
 ["What are the timings?","Outlets are open daily from around 06 am to 10 am. Closes when owner mood swings"],
 ["What is the price range?","Prices range from ₹49 to ₹129 across the current menu."],
 // ["Do you deliver?","Yes. Order from your nearest outlet on Swiggy, Zomato or Ownly."],
